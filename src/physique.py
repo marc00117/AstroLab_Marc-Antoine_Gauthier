@@ -337,7 +337,7 @@ def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, p
     r_0 = np.linalg.norm(vec_r_0)
     r = np.linalg.norm(vec_r)
     
-    if any([r_0 == 0, r == 0]):
+    if r_0 == 0 or r == 0:
         raise ValueError("Physique - problematique_de_Lamber(): il y a une donnee a la position (0,0)")
     
     gamma = np.dot(vec_r_0, vec_r)/(r * r_0)
@@ -355,7 +355,7 @@ def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, p
     
     # etape 7
     for i in range(1, M + 1):
-        # print(f"{psi_0 = }, {psi_min = }, {psi_max = }")
+        
         psi = psi_0
         C2, C3 = C2_and_C3(psi, psi_m)
         B = r_0 + r + (1/(C2)*0.5) * (A*(psi*C3 - 1))
@@ -392,8 +392,9 @@ def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, p
     
     vitesse_depart = (1/G_fct) * (vec_r - (vec_r_0*F_fct))
     return vitesse_depart
+   
 
-    
+
     
     
     
@@ -471,7 +472,7 @@ if __name__ == "__main__":
     impact = None
     try:
         
-        temps_apparition = 40
+        temps_apparition = 45
         astre_debut = mars
         astre_cible = terre
         
@@ -486,7 +487,10 @@ if __name__ == "__main__":
         rayon_projectile = 0.00001
         
         pos_depart_t = astre_debut.position(0)
-        pos_depart = pos_depart_t + direction * astre_debut.rayon + direction * rayon_projectile
+        
+        pos_depart = pos_depart_t + direction * astre_debut.rayon + direction * rayon_projectile * 2
+        
+        print(f"{pos_depart_t =}, {pos_depart =}")
         
         vitesse_pour_hit = problematique_de_Lambert(pos_depart, astre_cible.position(temps_apparition), temps_apparition, soleil.masse, 0)
         print("-------------------------Resultat----------------------------\n")
@@ -515,7 +519,9 @@ if __name__ == "__main__":
         #    [soleil, terre],
         #)
         #temps_pour_terre_DEBUG = temps_nouvelle
-        impact = calculer_trajectoire(projectile, [soleil, terre], int(temps_apparition * 2))
+        
+        
+        impact = calculer_trajectoire(projectile, [soleil, terre, mars], int(temps_apparition * 2), 0.1)
         
     except (TempsMaximumAtteinte, HorsSystemeError) as e:
         print("O NON :( : ", e, "\n")
@@ -568,6 +574,7 @@ if __name__ == "__main__":
 
     plt.plot(x_terre, y_terre, "o-.", color="g", label=terre.nom)
     plt.plot(x_soleil, y_soleil, "o-.", color="y", label=soleil.nom)
+    
     plt.legend()
 
     plt.show()
