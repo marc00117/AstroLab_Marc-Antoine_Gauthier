@@ -16,7 +16,7 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
     Args:
         projectile (Projectile): _Projectille utiliser pour la trajectoire_
         liste_astre (list[AstreFixe]): _Système des astres fixes dans une liste_
-        prochain_t (int) : _Prochain temps qui viens_
+        prochain_t (int) : _Prochain temps a calculer (borne) ex: calculer jusqua temps 10_
         dt (float, optional): _pas de temps entre les positions (en jour)_. Initialiser à 0.1 (recommandé pour la rapidité) si plus précis et un peux moins rapide -> 0.01.
         temps_maximum (int, optional): _nombre de position calculée maximum_. Initialisé à 3653 jours (10 ans).
 
@@ -27,6 +27,10 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
     Returns:
         AstreFixe: _retourne l'astre fixe seulement s'il a eu contacte avec un astre fixe_
     """
+    
+    if prochain_t - projectile.temps_apparition < 0: # verifi si le temps a calculer est un temps ou le projectile existe
+        return
+    
     historique = projectile.historique
     if len(historique) > prochain_t: # verifi si la trajectoire au temps prochain_t est deja calculee 
         return 
@@ -63,7 +67,8 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
     t = projectile.temps_apparition + len(historique) - 1   # en jour : les astres partent de leur position au lancement
     nombre_diteration_max = int(temps_maximum / dt) # nombre ditteration que la boucle peux faire pour le programme
 
-    for i in range(int(len(historique)/dt), int((prochain_t + 1)/dt)):#'''1 = buffer pour que ca marche''' 
+    
+    for i in range(int(t/dt), int((prochain_t + 1)/dt)):#'''1 = buffer pour que ca marche''' 
         
         # Enregistre les coordonnées des astres ici, ce qui nous évite de les chercher constamment.
         astres_positions = [(astre, astre.position(t)) for astre in liste_astre]
@@ -177,6 +182,10 @@ def est_en_contacte( pos: list[float], new_pos: list[float], p: Projectile, astr
 
     rayon_max = astre_proche.rayon + p.rayon
 
+    if(astre_proche is None):
+        print(f"{distance_min = }")
+        print(f"{astres_positions = }")
+
     if abs(new_pos[0] - pos[0]) < 1e-12:  # si division par 0
         return None, new_pos
 
@@ -230,6 +239,171 @@ def est_en_contacte( pos: list[float], new_pos: list[float], p: Projectile, astr
     return None, new_pos
 
 
+# Le problème de Lambert
+
+# 3.1.1. Computational Algorithm 1 de la page 92
+def C(psi, H_0 = 1/2, eta = 3, tolerance = 1e-12, M = 100):
+    """_Calcule la valeur psi selon la serie de Stumpff
+        Detail -> https://www.academia.edu/103281934/Lambert_Universal_Variable_Algorithm pdf_
+
+    Args:
+        psi (_float_): _variable que l'algorithme cherche_
+        H_0 (_float_, optional): _constante pour le Cn(ψ)_. Defaults to 1/2 pour C2.
+        eta (int, optional): _constante pour le Cn(ψ)_. Defaults to 3 pour C2.
+        tolerance (_float_, optional): _tolerance derreur_. Defaults to 1e-12.
+        M (int, optional): _nombre pour limiter les iterrations dans la serie de Stumpff_. Defaults to 100.
+
+    Returns:
+       C _float_: _description_
+    """    
+    H = C = H_0
+    K = 2
+    L = eta
+    N = None
+    
+    for i in range(1, M + 1):
+        H = - psi * H / (2 * K * L)
+        if np.abs(H) <= tolerance:
+            N = i
+            break
+        
+        C += H 
+        K += 1
+        L += 2
+    if N is None:
+        raise ValueError("Physique - C() : N is None. ")
+    return C
+
+
+def C2_and_C3_serie(psi):
+    C2 = C(psi, H_0=1/2, eta=3)
+    C3 = C(psi, H_0=1/6, eta=5)
+    return C2, C3 
+
+# 3.1.2. Computational Algorithm 2 
+def C2_and_C3(psi, psi_max):
+    """_summary_
+
+    Args:
+        psi (_type_): _description_
+        psi_max (_type_): _valeur maximale de ψ pour laquelle on accepte d'utiliser directement la série de Stumpff_
+
+    Raises:
+        ValueError: _description_
+    """
+    
+    K = 0 
+    
+    # etape 2-5
+    while np.abs(psi) > psi_max:
+        # print(f"{K = }, {psi = }, {psi_max = }")
+        K += 1 
+        psi /= 4
+    C2, C3 = C2_and_C3_serie(psi)
+    
+    # etape 6-11
+    while not K == 0:
+        K -= 1
+        new_C2 = 0.5 * (1 - psi * C3) ** 2 # (2.18)
+        new_C3 = (C2 + C3 - psi * C3 * C2)/ 4 # (2.17)
+        
+        C2 = new_C2
+        C3 = new_C3
+        psi *= 4
+    return C2, C3
+
+
+#  3.2.1. Computational Algorithm 3
+#  solution of a Lambert problem using the bisection technique
+def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, psi_0, psi_max = 4 * np.pi**2, psi_min = -4 * np.pi**2, tm = 1, M = 100,  tolerance = 1e-12):
+    """_summary_
+
+    Args:
+        vec_r_0 (_type_): _le vecteur de la positionn inicial_
+        vec_r (_type_): _le vecteur de la position final_
+        temps_voulu (_type_): _le temps entre le l'ancement et l'impact_
+        masse_astre_central (_type_): _la masse de lastre central (pour calculer mu)_
+        psi_0 (_type_): _la valeur de psi inicial_
+        psi_max (_type_): _la valeur max de psi_
+        psi_min (_type_): _la valeur min de psi_
+        tm (float): _deside si choisir le chemain le plus long(tm = -1) ou plus cour(tm = +1)_
+        M (_type_): _nombre pour limiter les iterrations dans la serie de Stumpff. recomander 100_ 
+        tolerance (_type_): _tolerance des insertitudes_
+        mu (_type_): _gravitational parameter (universal gravitational constant times the sum of the two masses)_
+    """
+    
+    
+    # etape 1-5
+    r_0 = np.linalg.norm(vec_r_0)
+    r = np.linalg.norm(vec_r)
+    
+    if r_0 == 0 or r == 0:
+        raise ValueError("Physique - problematique_de_Lamber(): il y a une donnee a la position (0,0)")
+    
+    gamma = np.dot(vec_r_0, vec_r)/(r * r_0)
+    beta = tm*(1- gamma**2)**0.5
+    A = tm * (r*r_0*(1 + gamma))**0.5
+    mu = G * masse_astre_central
+    psi_m = 0.1
+    
+    print(f"{vec_r_0 = }, {vec_r = }")
+    print(f"{gamma = }")
+    
+    # etape 6
+    if A == 0:
+        raise ValueError("Physique - problematique_de_Lambert(): on ne peux pas calculer l'orbitre. ") # TODO essayer de faire une chose comme dans calculer trajectoire
+    
+    # etape 7
+    for i in range(1, M + 1):
+        
+        psi = psi_0
+        C2, C3 = C2_and_C3(psi, psi_m)
+        B = r_0 + r + (1/(C2)*0.5) * (A*(psi*C3 - 1))
+        
+        if A > 0 and B < 0:
+            while B <= 0 :
+                
+                psi_min = psi
+                psi = psi_0 = (psi_max + psi)/2
+                C2, C3 = C2_and_C3(psi, psi_m)
+                B = r_0 + r + (1/(C2)*0.5) * (A*(psi*C3 - 1))
+        
+        chi = (B/C2)**0.5
+        temps_calculer = (1/(mu)**0.5)*(chi**3 * C3 + A * B**0.5) 
+        
+        print(
+            f"it={i}, psi={psi:.6f}, "
+            f"temps={temps_calculer:.6f}, "
+            f"voulu={temps_voulu:.6f}"
+        )
+        
+        if np.abs(temps_voulu - temps_calculer) < tolerance: 
+            break
+        if temps_calculer <= temps_voulu :
+            psi_min = psi
+        else:
+            psi_max = psi
+        psi_0 = psi = (psi_max + psi_min)/2
+    
+    # etape 8 
+    # Multiplicateurs de Lagrange -> https://gereshes.com/2018/06/25/lagrange-fg-solution-the-2-body-problem/
+    F_fct = 1 - B/r_0
+    G_fct = A * (B/mu) **0.5
+    
+    vitesse_depart = (1/G_fct) * (vec_r - (vec_r_0*F_fct))
+    return vitesse_depart
+   
+
+
+    
+    
+    
+    
+    
+    
+    # pour la definition de e et des relations entre les grandeur caracteristique d'une hyperbole -> https://fr.wikipedia.org/wiki/Hyperbole_(math%C3%A9matiques)
+
+
 """ ========================================================== DEBUG ==========================================================  """
 # Test pour visualiser un projectile dans matplotlib : se lance seulement avec « python -m src.physique », pas a l'import
 if __name__ == "__main__":
@@ -248,7 +422,7 @@ if __name__ == "__main__":
         couleur="jaune",
         taille=20,
         rayon=0.005,
-        distance=0,
+        distance=1e-32,
         periode=0,
     )
 
@@ -261,6 +435,16 @@ if __name__ == "__main__":
         distance=1.0,
         periode=365.25,
     )
+    
+    mars = AstreFixe(
+            nom="Mars",
+            masse=0.107,
+            couleur="darkorange",
+            taille=0.533,
+            rayon=0.00002270219,
+            distance=1.52,
+            periode=687.0,
+        )
 
     # Position de départ
     if pos_depart == None:
@@ -287,11 +471,58 @@ if __name__ == "__main__":
 
     impact = None
     try:
-        impact = calculer_trajectoire(
-            projectile,
-            [soleil, terre],
-            200,
-        )
+        
+        temps_apparition = 45
+        astre_debut = mars
+        astre_cible = terre
+        
+        
+        #terre.position(temps_apparition)
+        vitesse_pour_hit = problematique_de_Lambert(astre_debut.position(0), astre_cible.position(temps_apparition), temps_apparition, soleil.masse, 0)
+        print("-------------------------Resultat----------------------------\n")
+        print(f"{vitesse_pour_hit = }")
+        print(f"{pos_depart = }")
+        
+        direction  = (vitesse_pour_hit)/np.linalg.norm(vitesse_pour_hit)
+        rayon_projectile = 0.00001
+        
+        pos_depart_t = astre_debut.position(0)
+        
+        pos_depart = pos_depart_t + direction * astre_debut.rayon + direction * rayon_projectile * 2
+        
+        print(f"{pos_depart_t =}, {pos_depart =}")
+        
+        vitesse_pour_hit = problematique_de_Lambert(pos_depart, astre_cible.position(temps_apparition), temps_apparition, soleil.masse, 0)
+        print("-------------------------Resultat----------------------------\n")
+        print(f"{vitesse_pour_hit = }")
+        print(f"{pos_depart = }")
+        
+        projectile = Projectile(
+                nom="Meteor",
+                masse=0.001,
+                couleur="red",
+                taille=3,
+                rayon=rayon_projectile,
+                pos0=pos_depart,
+                vit0=vitesse_pour_hit,
+                temps_apparition=0,
+                duree_vie=1000,
+            )
+        
+        #print(f"\n\n\n {terre.position(temps_apparition) + 0.0001* vecteur_unitere + 0.005* vecteur_unitere}")
+        #print(np.rad2deg(radian))
+        #print(f"{temps_apparition = }")
+        #print(f"{temps_nouvelle = }")
+        
+        #\impact = trajectoire_optimal(
+        #    projectile, terre, soleil, 0,
+        #    [soleil, terre],
+        #)
+        #temps_pour_terre_DEBUG = temps_nouvelle
+        
+        
+        impact = calculer_trajectoire(projectile, [soleil, terre, mars], int(temps_apparition * 2), 0.1)
+        
     except (TempsMaximumAtteinte, HorsSystemeError) as e:
         print("O NON :( : ", e, "\n")
 
@@ -300,7 +531,7 @@ if __name__ == "__main__":
         print("aucun impact")
     else:
         print(f"impact sur : {impact.nom}")
-    print(f"nombre detats : {len(projectile.historique)}")
+    print(f"nombre detats : {len(projectile.historique) - 1}")
 
     print("\netat initial :")
     print(projectile.historique[0])
@@ -313,8 +544,8 @@ if __name__ == "__main__":
     y = [position[1] for position in projectile.historique]
 
     # Trasse la terre pour 1 ans
-    x_terre = [terre.position(i)[0] for i in range(int(366))]
-    y_terre = [terre.position(i)[1] for i in range(int(366))]
+    x_terre = [terre.position(i)[0] for i in range(int(temps_apparition + 1))]
+    y_terre = [terre.position(i)[1] for i in range(int(temps_apparition + 1))]
 
     # extremome de la Terre selon la rayon (le bleu dans le graphique)
     x_rond = []
@@ -323,15 +554,27 @@ if __name__ == "__main__":
     y_rond = []
     for pos in y_terre:
         y_rond.extend([pos + terre.rayon, pos, pos - terre.rayon, pos])
+        
+    # Trasse la terre pour 1 ans
+    x_terre = [terre.position(i)[0] for i in range(int(temps_apparition + 1))]
+    y_terre = [terre.position(i)[1] for i in range(int(temps_apparition + 1))]
+    
+    x_mars = [mars.position(i)[0] for i in range(int(temps_apparition + 1))]
+    y_mars = [mars.position(i)[1] for i in range(int(temps_apparition + 1))]
+
 
     x_soleil = [soleil.position(i)[0] for i in range(int(366))]
     y_soleil = [soleil.position(i)[1] for i in range(int(366))]
 
-    plt.plot(x, y, "o--", color="m", label=projectile.nom)
+    plt.plot(x, y, "o--", color="r", label=projectile.nom)
     plt.plot(x_rond, y_rond, "o")
+    
+    plt.plot(x, y, "o--", color="m", label=projectile.nom)
+    plt.plot(x_mars, y_mars, "o")
 
     plt.plot(x_terre, y_terre, "o-.", color="g", label=terre.nom)
     plt.plot(x_soleil, y_soleil, "o-.", color="y", label=soleil.nom)
+    
     plt.legend()
 
     plt.show()
