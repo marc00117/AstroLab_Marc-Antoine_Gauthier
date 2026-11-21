@@ -12,6 +12,7 @@ Documentation officielle :
 import tkinter.filedialog as filedialog
 import tkinter.messagebox as messagebox
 import customtkinter as ctk
+import tkinter as tk
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -68,26 +69,24 @@ def ligne_de_widgets(widgets) -> None:
     for colonne, widget in enumerate(widgets):
         widget.grid(row=0, column=colonne, padx=4, pady=8)
 
-
-class BarreHaut(ctk.CTkFrame):
-    """
-    Barre du haut : Ouvrir, Enregistrer, Lancer, puis le fichier ouvert.
-
-    CTkFrame (cadre qui regroupe des widgets) : https://customtkinter.tomschimansky.com/documentation/widgets/frame
-    """
-
-    def __init__(self, master, ouvrir=None, enregistrer=None, lancer=None, **kwargs):
-        super().__init__(master, **kwargs)
-        self.info = texte(self, "Aucun fichier")
-        ligne_de_widgets([bouton(self, "Ouvrir un CSV…", ouvrir),
-                          bouton(self, "Enregistrer…", enregistrer),
-                          bouton(self, "Lancer un projectile…", lancer),
-                          self.info])
-
-    def afficher_fichier(self, nom: str, nb_astres: int, nb_projectiles: int):
-        # configure change une option d'un widget déjà créé, ici son texte.
-        self.info.configure(text=f"{nom} · {nb_astres} astres, {nb_projectiles} projectiles")
-
+class MenuOption(ctk.CTk):
+    
+    def __init__(self, master, **option):
+        super().__init__()
+        self.master = master
+        self.option = option
+        self.affiche_menu()
+        
+    def affiche_menu(self):
+        barre_menu = tk.Menu(self.master, tearoff= False)
+        self.master.config(menu=barre_menu)
+        
+        for nom_option, commandes in self.option.items():
+            menu_cascade = tk.Menu(barre_menu)
+            barre_menu.add_cascade(label=nom_option, menu=menu_cascade)
+            for nom, commande in commandes.items():
+                menu_cascade.add_command(label=nom, command=commande)
+                        
 
 class GestionnaireObjets(ctk.CTkScrollableFrame):
     """
@@ -376,14 +375,8 @@ class BarreControle(ctk.CTkFrame):
 
     def mise_a_jour_lecture(self):
         """Met à jour le temps à chaque 0.01 seconde"""
-        
-        #if self.pas_temps._is_focused: # si l'on change le temps en emem temps que sa joue
-        #    self.__commande_pause()
-        
-        print("1- ", self.focus_get(),"    2- ",  self.boutons["jouer"].focus_get()," rep = ", self.focus_get() != self.boutons["jouer"].focus_get())
-        
-        
-        
+            
+        print("ligne 380 pour arreter")
         if not str(self.focus_get()).startswith(str(self.boutons["jouer"])): ### mheeee je oense pas que ca je vais aimer ca:( 
             self.__commande_pause()
         
@@ -459,15 +452,17 @@ class FenetreSimulateur(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self.quit)  # NE PAS ENLEVER : ferme proprement la fenêtre
 
         self.simulateur = Simulation()
-        self.barre_haut = BarreHaut(self, ouvrir=self.ouvrir_csv, enregistrer=self.enregistrer_csv,
-                                    lancer=lambda: FormulaireProjectile(self, self.lancer_projectile))
+        self.menu = MenuOption(self,Fichier = {
+            "ouvrir": self.ouvrir_csv,
+            "enregistrer": self.enregistrer_csv,         
+        }, Projectile = {"lancer_projectile": lambda: FormulaireProjectile(self, self.lancer_projectile)})
+        
         self.gestionnaire = GestionnaireObjets(self)
         self.vue = VueGraphique(self)
         self.details = DetailsProjectile(self, exporter=self.exporter_trajectoire)
         self.barre_controle = BarreControle(self)
 
         # sticky="nsew" : le panneau s'étire dans sa case ; columnspan=3 : la barre prend les 3 colonnes
-        self.barre_haut.grid(row=0, column=0, columnspan=3, sticky="ew", padx=8, pady=4)
         for colonne, panneau in enumerate((self.gestionnaire, self.vue, self.details)):
             panneau.grid(row=1, column=colonne, sticky="nsew", padx=4, pady=4)
         self.barre_controle.grid(row=2, column=0, columnspan=3, sticky="ew", padx=8, pady=4)
@@ -503,13 +498,15 @@ class FenetreSimulateur(ctk.CTk):
                 nom_fichier=self.cache["nom_fichier"],
                 t=self.cache["t"])
         else:
-            self.barre_haut.afficher_fichier(nom_fichier, len(astres), len(projectiles))
+            
+            #self.barre_haut.afficher_fichier(nom_fichier, len(astres), len(projectiles))
             self.gestionnaire.afficher(astres, projectiles)
             self.vue.dessiner(astres, projectiles, t)
             infos = {"État": projectiles[0].etat, "Masse (MT)": f"{projectiles[0].masse:g}"} if projectiles else None
             self.details.afficher([projectile.nom for projectile in projectiles], infos)
             self.barre_controle.afficher_temps(t)
-
+            self.menu.affiche_menu()
+            
             # Cache
             self.cache["astres"] = astres
             self.cache["projectiles"] = projectiles
@@ -559,7 +556,7 @@ class FenetreSimulateur(ctk.CTk):
 
         :param nom: Nom du projectile
         :param n: Nombres saisis (x0, y0, vx0, vy0, masse, rayon, duree_vie)
-        :return: Un message d'erreur, ou None si le projectile a été lancé
+        :return: Un message d'erreur, ou None si le projectile a été lancé # TODO
         """
         if not self.simulateur.astres:
             return "Ouvrez d'abord un CSV qui contient des astres."
@@ -571,7 +568,8 @@ class FenetreSimulateur(ctk.CTk):
             projectile = Projectile(nom, n["masse"], couleur, 0.5, n["rayon"], (n["x0"], n["y0"]), (n["vx0"], n["vy0"]),
                                     self.barre_controle.t, n["duree_vie"])
         except ValueError as erreur:  # masse ou rayon négatifs
-            return str(erreur)
+            messagebox.showinfo("Le lancement à échouer!", erreur, parent=self)
+            return
         self.simulateur.projectiles.append(projectile)
         self.simulateur.calculer(self.barre_controle.t)
         self.afficher(*self.simulateur.astres_et_projectiles, self.cache["nom_fichier"], self.barre_controle.t)
