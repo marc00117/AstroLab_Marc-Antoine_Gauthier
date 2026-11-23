@@ -35,7 +35,7 @@ class Simulation:
             if projectile.actif:
             #    projectile.reinitialiser()  # Efface l'ancien historique avant de recalculer
                 try:
-                    projectile.cible = calculer_trajectoire(projectile, self.astres, t, self.dt,
+                    calculer_trajectoire(projectile, self.astres, t, self.dt,
                                                             int(projectile.temps_apparition + projectile.duree_vie))
                     if projectile.cible is not None:
                         projectile.etat = "collision"

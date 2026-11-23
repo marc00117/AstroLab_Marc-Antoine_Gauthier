@@ -1,17 +1,18 @@
 from src.projectile import Projectile
 from src.astre import AstreFixe, G
-from src.exceptions import HorsSystemeError, TempsMaximumAtteinte
+from src.exceptions import HorsSystemeError, TempsMaximumAtteinte, AutresAstre
 
 import numpy as np
 
-DISTANCE_MAX_AJOUTER = 2  # Distance en UA ajoutées pour les bornes maximales du projectile pour le considérer comme 'hors du système'
+DISTANCE_MAX_AJOUTER = 10  # Distance en UA ajoutées pour les bornes maximales du projectile pour le considérer comme 'hors du système'
 
 
 def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], prochain_t: int, dt: float = 0.1, temps_maximum: int = 3653) -> AstreFixe:
     
     """_Crée la trajectoire du projectile en calculant sa position et sa vitesse sous les gravités des astres du système.
     Les états calculés jusqu'au prochain temps sont enregistrés dans l'historique du projectile, s'il nest pas en se moment dans historique.
-    Retourne l'astre fixe toucher ou Souleve un Exception selon ce qui ce passe à la place_
+    AstreFixe: _modifi projectile.cible sil y a contact avec un astre fixe
+    Aussi modifi la duree de vie selon sil touche un cibel ou non__ # TODO
 
     Args:
         projectile (Projectile): _Projectille utiliser pour la trajectoire_
@@ -25,14 +26,18 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
         TempsMaximumAtteinte: _si le nombre de temps maximum a été atteint._
 
     Returns:
-        AstreFixe: _retourne l'astre fixe seulement s'il a eu contacte avec un astre fixe_
+        
     """
     
     if prochain_t - projectile.temps_apparition < 0: # verifi si le temps a calculer est un temps ou le projectile existe
-        return
+        return 
     
     historique = projectile.historique
-    if len(historique) > prochain_t: # verifi si la trajectoire au temps prochain_t est deja calculee 
+    
+    if projectile.cible is not None: # verifi sil ya pas deja eu une colision
+        print(projectile.cible.nom)
+        return 
+    elif len(historique) > prochain_t: # verifi si la trajectoire au temps prochain_t est deja calculee 
         return 
     
     # Vérifi si toutes les valeurs données sont correct
@@ -78,7 +83,9 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
         
         if contacte is not None: # s'il y a un contacte
             projectile.ajouter_etat(new_pos, new_vit)  # ajoute la dernière position du projectile (sur l’astre)
-            return contacte
+            projectile.cible = contacte # ajoute le contacte toucher
+            projectile.duree_vie = t # modifi la duree de vie pour la dureer qui a eu avant le contacte
+            return 
         if new_pos[0] ** 2 + new_pos[1] ** 2 > distance_max**2:
             raise HorsSystemeError("Le projectile est hors du système.")
         if nombre_diteration_max < i: 
@@ -238,6 +245,125 @@ def est_en_contacte( pos: list[float], new_pos: list[float], p: Projectile, astr
         return astre_proche, (x2, y2)
     return None, new_pos
 
+# --------------------------------------------- Calcule Du Projectile Entre Deux Astre ---------------------------------------------------
+
+def calcule_trajectoire_entre_astres(projectile: Projectile, astre_debut: AstreFixe, astre_cible: AstreFixe, temps_de_vole:int, parametre_projectile: dict, liste_astre: list[AstreFixe]):
+    # parametre_projectile = {"nom", "masse", "rayon"} # TODO
+    
+    # projectile un projectile qui veux que lon trouve sa pos0 et sa vit0 
+    
+    
+    #projectile = Projectile(
+    #                        nom=parametre_projectile["nom"],
+    #                        masse=parametre_projectile["masse"],
+    #                        couleur="red",
+    #                        taille=0.5,
+    #                        rayon=parametre_projectile["rayon"],
+    #                        pos0=pos_depart,
+    #                        vit0=vitesse_pour_hit,
+    #                        temps_apparition=temps_apparition,
+    #                        duree_vie=temps_apparition + temps_de_vole + 100, # jsute pour etre sur que le projectile de se desintegre pas ;) #TODO
+    #                    )
+    
+    temps_apparition = projectile.temps_apparition
+    
+    masse_central = 0
+    for planete in liste_astre:
+        masse_central += planete.masse
+    
+    impact = None# TODO
+    
+#try:        
+    
+    # determination de la direction en trouvant une vitesse selon une orbital qui part du centre de lastre du debut
+    vitesse_temporaire = problematique_de_Lambert(astre_debut.position(temps_apparition), astre_cible.position(temps_apparition + temps_de_vole), temps_de_vole, masse_central)
+    direction  = (vitesse_temporaire)/np.linalg.norm(vitesse_temporaire)
+    print('2e')
+    # determination de la position du projectile pos_astre_debut + rayon_astre_debut + rayon_projectile + 1e-10(pour pas que le projectile touche lastre_debut)
+    
+    projectile.pos0 = astre_debut.position(temps_apparition) + direction * astre_debut.rayon + direction * projectile.rayon + direction * 1e-10 
+    
+    
+    #print(f"{pos_depart_t =}, {pos_depart =}")
+    
+    
+    #pos_depart = mars.position(0) + 0.01 * direction
+    
+    print('2e')
+    # trouve la vrai vitesse
+    vitesse_initial = problematique_de_Lambert(projectile.pos0, astre_cible.position(temps_apparition + temps_de_vole), temps_de_vole, masse_central)
+    print('3')
+    # print("-------------------------Resultat----------------------------\n")
+    #print(f"{vitesse_pour_hit = }")
+    #print(f"{pos_depart = }")
+    
+    pos_final = np.array([0,0])
+    pos_final_cible = np.array([1,1])
+    impact = None
+    IT_MAX = 25
+    it = 0
+    
+    erreur = np.linalg.norm(pos_final_cible-pos_final)
+    print(erreur > astre_cible.rayon)
+    while erreur > astre_cible.rayon and it < IT_MAX:
+        
+        projectile.vit0 = vitesse_initial
+        
+        projectile.reinitialiser()
+        calculer_trajectoire(
+            projectile,
+            [soleil, terre, mars],
+            int(temps_de_vole+1),
+            0.01
+            )
+        
+        if projectile.cible is astre_cible:   # TODO bug:(
+            print('\n hellow -U-')
+            impact = projectile.cible
+            print(impact.nom)
+            break
+        elif projectile.cible is not None: 
+            raise AutresAstre("Le projectile a toucher un autres astres que lui suposser") #TODO
+        else :
+            
+            pos_final = projectile.historique[temps_de_vole][:2]
+            pos_final_cible = astre_cible.position(temps_apparition + temps_de_vole)
+            erreur = np.linalg.norm(pos_final_cible-pos_final)
+
+            vitesse_initial = correction(pos_final, pos_final_cible, erreur, temps_de_vole, vitesse_initial)
+    
+        it += 1
+        print("Position finale :", projectile.historique[-1][:2])
+        print("Position cible  :", astre_cible.position(temps_apparition + temps_de_vole))
+        print("np.linalg.norm(pos_final_cible-pos_final)", np.linalg.norm(pos_final_cible-pos_final), np.linalg.norm(pos_final_cible-pos_final) > astre_cible.rayon)
+    # print(np.linalg.norm(projectile.historique[-1][:2] - terre.position(temps_apparition)))   
+    # print(f"vitesse debut = {projectile.historique[0]}")
+    calculer_trajectoire(
+                    projectile,
+                    [soleil, terre, mars],
+                    int(temps_apparition + 10),
+                    0.01
+                    )
+    calculer_trajectoire(
+            projectile,
+            [soleil, terre, mars],
+            int(temps_apparition + 10),
+            0.01
+            )
+    #except:
+    #    pass
+    print(projectile.historique)
+    return projectile
+
+def correction(pos_final, pos_final_cible, erreur, temps_voulu, vitesse):
+    erreur = pos_final_cible - pos_final
+    #if np.linalg.norm(erreur) > 1:
+    #    return vitesse + 1e-2 * erreur/temps_voulu #TODO Voir si c vraiment nessessaire
+    #elif np.linalg.norm(erreur) < 1e-4:
+    #    print('hellow')
+    #    return vitesse + erreur/temps_voulu
+    return vitesse + erreur/temps_voulu
+
 
 # Le problème de Lambert
 
@@ -282,6 +408,7 @@ def C2_and_C3_serie(psi):
 
 # 3.1.2. Computational Algorithm 2 
 def C2_and_C3(psi, psi_max):
+    # TODO utiliser ce que le prof de math a dit pour trouver:)
     """_summary_
 
     Args:
@@ -315,7 +442,7 @@ def C2_and_C3(psi, psi_max):
 
 #  3.2.1. Computational Algorithm 3
 #  solution of a Lambert problem using the bisection technique
-def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, psi_0, psi_max = 4 * np.pi**2, psi_min = -4 * np.pi**2, tm = 1, M = 100,  tolerance = 1e-12):
+def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, psi_0 = 0, psi_max = 4 * np.pi**2, psi_min = -4 * np.pi**2, tm = 1, M = 100,  tolerance = 1e-12):
     """_summary_
 
     Args:
@@ -331,7 +458,6 @@ def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, p
         tolerance (_type_): _tolerance des insertitudes_
         mu (_type_): _gravitational parameter (universal gravitational constant times the sum of the two masses)_
     """
-    
     
     # etape 1-5
     r_0 = np.linalg.norm(vec_r_0)
@@ -358,7 +484,7 @@ def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, p
         
         psi = psi_0
         C2, C3 = C2_and_C3(psi, psi_m)
-        B = r_0 + r + (1/(C2)*0.5) * (A*(psi*C3 - 1))
+        B = r_0 + r + A*(psi*C3 - 1)/(C2**0.5)
         
         if A > 0 and B < 0:
             while B <= 0 :
@@ -366,7 +492,7 @@ def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, p
                 psi_min = psi
                 psi = psi_0 = (psi_max + psi)/2
                 C2, C3 = C2_and_C3(psi, psi_m)
-                B = r_0 + r + (1/(C2)*0.5) * (A*(psi*C3 - 1))
+                B = r_0 + r + A*(psi*C3 - 1)/(C2**0.5)
         
         chi = (B/C2)**0.5
         temps_calculer = (1/(mu)**0.5)*(chi**3 * C3 + A * B**0.5) 
@@ -397,8 +523,7 @@ def problematique_de_Lambert(vec_r_0, vec_r, temps_voulu, masse_astre_central, p
 
     
     
-    
-    
+
     
     
     # pour la definition de e et des relations entre les grandeur caracteristique d'une hyperbole -> https://fr.wikipedia.org/wiki/Hyperbole_(math%C3%A9matiques)
@@ -463,70 +588,36 @@ if __name__ == "__main__":
         couleur="red",
         taille=3,
         rayon=0.00001,
-        pos0=pos_depart,
-        vit0=vit_depart,
+        pos0=[0,0],
+        vit0=[0,0],
         temps_apparition=0,
         duree_vie=1000,
-    )
-
+    ) 
+    
+    
     impact = None
     try:
-        
-        temps_apparition = 45
+        temps_apparition = 300
         astre_debut = mars
         astre_cible = terre
-        
-        
-        #terre.position(temps_apparition)
-        vitesse_pour_hit = problematique_de_Lambert(astre_debut.position(0), astre_cible.position(temps_apparition), temps_apparition, soleil.masse, 0)
-        print("-------------------------Resultat----------------------------\n")
-        print(f"{vitesse_pour_hit = }")
-        print(f"{pos_depart = }")
-        
-        direction  = (vitesse_pour_hit)/np.linalg.norm(vitesse_pour_hit)
-        rayon_projectile = 0.00001
-        
-        pos_depart_t = astre_debut.position(0)
-        
-        pos_depart = pos_depart_t + direction * astre_debut.rayon + direction * rayon_projectile * 2
-        
-        print(f"{pos_depart_t =}, {pos_depart =}")
-        
-        vitesse_pour_hit = problematique_de_Lambert(pos_depart, astre_cible.position(temps_apparition), temps_apparition, soleil.masse, 0)
-        print("-------------------------Resultat----------------------------\n")
-        print(f"{vitesse_pour_hit = }")
-        print(f"{pos_depart = }")
-        
-        projectile = Projectile(
-                nom="Meteor",
-                masse=0.001,
-                couleur="red",
-                taille=3,
-                rayon=rayon_projectile,
-                pos0=pos_depart,
-                vit0=vitesse_pour_hit,
-                temps_apparition=0,
-                duree_vie=1000,
-            )
-        
-        #print(f"\n\n\n {terre.position(temps_apparition) + 0.0001* vecteur_unitere + 0.005* vecteur_unitere}")
-        #print(np.rad2deg(radian))
-        #print(f"{temps_apparition = }")
-        #print(f"{temps_nouvelle = }")
-        
-        #\impact = trajectoire_optimal(
-        #    projectile, terre, soleil, 0,
-        #    [soleil, terre],
-        #)
-        #temps_pour_terre_DEBUG = temps_nouvelle
-        
-        
-        impact = calculer_trajectoire(projectile, [soleil, terre, mars], int(temps_apparition * 2), 0.1)
-        
-    except (TempsMaximumAtteinte, HorsSystemeError) as e:
+        projectile = calcule_trajectoire_entre_astres(projectile, astre_debut, astre_cible, temps_apparition, None, [soleil, terre, mars])
+    
+        print(projectile.historique)
+    
+        calculer_trajectoire(
+                        projectile,
+                        [soleil, terre, mars],
+                        int(temps_apparition+1),
+                        0.01
+                        )
+    
+        #print(projectile.cible.nom)
+    
+    except (TempsMaximumAtteinte, HorsSystemeError, AutresAstre) as e:
         print("O NON :( : ", e, "\n")
 
-
+    impact = projectile.cible
+    
     if impact is None:
         print("aucun impact")
     else:
