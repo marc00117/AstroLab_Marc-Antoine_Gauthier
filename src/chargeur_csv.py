@@ -44,8 +44,7 @@ def lire_csv(fichier):
     if df.empty:
         # Vérifie qu'il y a au moins un objet dans le fichier
         raise ValueError(f"le fichier {fichier} ne contient aucune objet")
-    return df
-
+    return df    
 
 def couleur_aleatoire(couleurs_utilisees):
     """
@@ -112,7 +111,7 @@ def charger_csv(fichier):
 
     """
     df = lire_csv(fichier)
-    erreurs = valider_csv(df)
+    erreurs = valider_csv(df, "systeme")
 
     if erreurs:
         raise ValueError("\n".join(erreurs))
@@ -149,11 +148,49 @@ def charger_csv(fichier):
     return astres, projectiles
 
 
-def valider_csv(df):
+def charger_projectile_csv(chemin:str):
+    df = lire_csv(chemin)
+    erreurs = valider_csv(df, "projectile")
+    
+    if erreurs:
+        raise ValueError("\nasdadasd".join(erreurs))
+    
+    df = corriger_couleurs(df)
+    
+    projectiles = []
+    nom_proj = []
+    for _, row in df.iterrows():
+        if str(row["type"]).strip().lower() == "astrefixe":
+            raise ValueError("\n il peux selement y avoir des projectiles")
+        else:
+            nom = str(row["nom"]).strip()
+            if nom in nom_proj:
+                erreurs.append(f"le fichier contien un projectile double : {nom}")
+            else:
+                nom_proj.append(nom)
+                            
+            projectiles.append(Projectile(
+                nom=nom,
+                masse=row["masse"],
+                couleur=str(row["couleur"]).strip(),
+                taille=row["taille"],
+                rayon=row["rayon"],
+                pos0=(row["x0"], row["y0"]),
+                vit0=(row["vx0"], row["vy0"]),
+                temps_apparition=float(row["temps_apparition"]),
+                duree_vie=float(row["duree_vie"]),
+                actif=en_booleen(row["actif"])
+            ))
+
+    return projectiles
+    
+    
+def valider_csv(df, type_fichier:str):
     """
     Vérifie le contenu du DataFrame lu dans le CSV.
     Args:
         df (pd.DataFrame): Données lues par _lire_fichier.
+        type_fichier (str): type du fichier (projectile, systeme)
     Returns:
         list[str]: Les messages d'erreur trouvés. Une liste vide veut dire
         que le fichier est valide.
@@ -163,11 +200,21 @@ def valider_csv(df):
     erreurs = []
 
     # Vérifier que toutes les colonnes attendues sont présentes
-    colonnes_manquantes = [col for col in COLONNES_tous if col not in df.columns]
-    if colonnes_manquantes:
-        erreurs.append(f"le fichier  ne contient pas les colonnes attendues : {colonnes_manquantes}")
-        return erreurs  # On peut arrêter la vérification si les colonnes sont manquantes; c'est une erreur critique!
-
+    match type_fichier:
+        case "systeme":
+            colonnes_manquantes = [col for col in COLONNES_tous if col not in df.columns]
+            if colonnes_manquantes:
+                erreurs.append(f"le fichier  ne contient pas les colonnes attendues : {colonnes_manquantes}")
+                return erreurs  # On peut arrêter la vérification si les colonnes sont manquantes; c'est une erreur critique!
+        case "projectile":
+            colonnes_manquantes = [col for col in  (COLONNES_communes + COLONNES_projectiles) if col not in df.columns]
+            if colonnes_manquantes:
+                erreurs.append(f"le fichier  ne contient pas les colonnes attendues : {colonnes_manquantes}")
+                return erreurs  # On peut arrêter la vérification si les colonnes sont manquantes; c'est une erreur critique!
+        case _:
+            return "aucun type de fichier donnee"
+        
+        
     #  Vérification des valeurs
     for indice, row in df.iterrows():
         if pd.isna(row["nom"]):
@@ -189,7 +236,6 @@ def valider_csv(df):
         est_fixe: bool = str(row["type"]).strip() == "AstreFixe"
 
         # on va départager les colonnes avec les nb ce qu'on a besoin de vérifier en fonction de si c'est fixe ou pas.
-        
         colonnes_nombres = ["masse", "taille", "rayon"]
         if est_fixe:
             colonnes_nombres += ["distance", "periode", "phase"]
@@ -230,6 +276,10 @@ def valider_csv(df):
             if valeurs["periode"] < 0:
                 erreurs.append(f" la valeur de 'periode' pour l'objet {row['nom']} n'est pas valide : {row['periode']}."
                                f"La valeur doit être positive.")
+            if row["parent"] not in df["nom"].values and not pd.isna(row["parent"]):
+                erreurs.append(f" la valeur de 'parent' pour l'objet {row['nom']} n'est pas valide : {row['parent']}."
+                                   f"La valeur doit être le nom d'un autre objet ou None.")
+            
         else:
             if valeurs["temps_apparition"] < 0:
                 erreurs.append(f" la valeur de 'temps_apparition' pour l'objet {row['nom']} n'est pas valide :"
@@ -239,10 +289,7 @@ def valider_csv(df):
                 erreurs.append(f" la valeur de 'duree_vie' pour l'objet {row['nom']} n'est pas valide :"
                                f"{row['duree_vie']}. La valeur doit être positive.")
 
-        if row["parent"] not in df["nom"].values and not pd.isna(row["parent"]):
-            erreurs.append(f" la valeur de 'parent' pour l'objet {row['nom']} n'est pas valide : {row['parent']}."
-                           f"La valeur doit être le nom d'un autre objet ou None.")
-
+            
     return erreurs
 
 
@@ -304,3 +351,37 @@ def sauvegarder(sim, fichier):
                               f"Il est peut-être ouvert dans un autre programme.")
     except OSError:
         raise OSError(f"Impossible de créer le fichier « {fichier} ». Vérifiez que le dossier existe.")
+
+
+def sauvegarder_projectiles(projectiles:list[Projectile], chemin:str):
+    
+    ligne_proj = []
+    
+    for projectile in projectiles:
+        x0, y0, vx0, vy0 = projectile.historique[0]
+        ligne_proj.append(
+            {
+             "type":"Projectile",
+             "nom":projectile.nom,
+             "masse" : projectile.masse,
+             "couleur" : projectile.couleur,
+             "taille":projectile.taille,
+             "rayon":projectile.rayon,
+             "actif":projectile.actif,
+             "x0":x0,
+             "y0":y0,
+             "vx0":vx0,
+             "vy0":vy0,
+             "temps_apparition":projectile.temps_apparition,
+             "duree_vie":projectile.duree_vie  
+            })
+    df = pd.DataFrame(ligne_proj, columns=(["type"]+COLONNES_communes + COLONNES_projectiles))
+    
+    try:
+        df.to_csv(chemin, index=False)
+    except PermissionError:
+        raise PermissionError(f"Impossible d'écrire dans « {chemin} »."
+                                  f"Il est peut-être ouvert dans un autre programme.")
+    except OSError:
+        raise OSError(f"Impossible de créer le fichier « {chemin} ». Vérifiez que le dossier existe.")
+    

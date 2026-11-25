@@ -1,5 +1,5 @@
 nom,type,masse,couleur,taille,rayon,actif,distance,periode,phase,parent,x0,y0,vx0,vy0,temps_apparition,duree_vie
-Soleil,AstreFixe,332946.0487,orange,109 ,0.00464913,true,0.0,0.0,0.0,,,,,,,
+Soleil,AstreFixe,332946.0487,orange,109 ,0.00464913,true,1e-32,0.0,0.0,,,,,,,
 Mercure,AstreFixe,0.0553,gray,0.3829,0.00001630638,true,0.39,87.9691,163.0,,,,,,,
 Vénus,AstreFixe,0.815,khaki,0.9499,0.00004045378,true,0.72,224.7,82.7,,,,,,,
 Terre,AstreFixe,1,cornflowerblue,1.0,0.00004263521,true,1.00,365.256,63.2,,,,,,,

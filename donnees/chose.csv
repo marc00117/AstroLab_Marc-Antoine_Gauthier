@@ -1,0 +1,15 @@
+type,nom,masse,couleur,taille,rayon,actif,distance,periode,phase,parent,x0,y0,vx0,vy0,temps_apparition,duree_vie
+AstreFixe,Soleil,332946.0487,orange,109.0,0.00464913,true,9.999999999999999e-33,0.0,0.0,,,,,,,
+AstreFixe,Mercure,0.0553,gray,0.3829,1.630638e-05,true,0.39,87.9691,163.0,,,,,,,
+AstreFixe,Vénus,0.815,khaki,0.9499,4.045378e-05,true,0.72,224.7,82.7,,,,,,,
+AstreFixe,Terre,1.0,cornflowerblue,1.0,4.263521e-05,true,1.0,365.256,63.2,,,,,,,
+AstreFixe,Mars,0.107,darkorange,0.533,2.270219e-05,true,1.52,687.0,112.3,,,,,,,
+AstreFixe,Jupiter,317.8,papayawhip,10.969,0.0004778678,true,5.2,4331.0,135.9,,,,,,,
+AstreFixe,Saturne,95.2,antiquewhite,9.1402,0.0003892569,true,9.5,10747.0,13.1,,,,,,,
+AstreFixe,Uranus,14.5,skyblue,3.981,0.0001695345,true,19.2,30589.0,63.7,,,,,,,
+AstreFixe,Neptune,17.1,lightsteelblue,3.864,0.0001645879,true,30.1,60190.0,3.4,,,,,,,
+Projectile,Exemple,0.001,magenta,0.5,1e-06,true,,,,,1.654,4.2,0.006,0.007,1.0,9000.0
+Projectile,nep-terr,0.001,#0d4be2,0.5,1e-06,true,,,,,30.03686137651916,1.7855286726348532,-0.008782895883515917,0.0008426056681376067,0.0,3100.0
+Projectile,Projectile,0.001,#13a7e8,0.5,1e-06,true,,,,,-1.2326915572735029,19.157576331200666,0.028792328954008597,-0.006287609078564989,2550.0,1100.0
+Projectile,sat-net,0.001,#432e50,0.5,1e-06,true,,,,,-3.9188090617673366,8.650736763893748,0.06297411633008991,0.008185874231205582,3025.0,600.0
+Projectile,Projectileh,0.001,#089644,0.5,1e-06,true,,,,,30.03687835270387,1.7858360505731574,-0.10049045545368882,0.007077679070679048,0.0,210.01999999995397

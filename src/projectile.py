@@ -25,7 +25,7 @@ class Projectile(Astre):
             temps_apparition (_type_): _description_
             duree_vie (_type_): _description_
             actif (bool, optional): _description_. Defaults to True.
-        """        
+        """
 
         super().__init__(nom, masse, couleur, taille, rayon, actif)
         self.pos0 = np.array(pos0, dtype=float)  # Position initiale du projectile, liste de coordonnées [x, y]
@@ -47,6 +47,13 @@ class Projectile(Astre):
             """
 
             self.historique = np.array([[*self.pos0, *self.vit0]])  # on oublie les pas calculés
+            
+            print(f"{self.vit0 = }")
+            print(f"{self.historique[0] = }")
+            
+            
+            
+            
             self.etat = "actif"  # Réinitialiser l'état à actif
             self.cible = None  # Réinitialiser la cible à None
 
