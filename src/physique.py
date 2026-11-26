@@ -36,7 +36,7 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
     
     if projectile.cible is not None: # verifi sil ya pas deja eu une colision
         return 
-    elif len(historique) + (projectile.temps_apparition) >= prochain_t: # verifi si la trajectoire au temps prochain_t est deja calculee TODO
+    elif len(historique) + (projectile.temps_apparition) > prochain_t: # verifi si la trajectoire au temps prochain_t est deja calculee TODO
         return 
     
     # Vérifi si toutes les valeurs données sont correct
@@ -73,28 +73,28 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
     
     
     t = projectile.temps_apparition + len(historique) - 1  # en jour : les astres partent de leur position au lancement
-    print(
-    "len historique =",
-    len(historique)
-)
-
-    print(
-    "dernier etat =",
-    historique[-1]
-)
-    print(
-    "reprise t =",
-    projectile.temps_apparition + len(projectile.historique) - 1
-)
+    ## print(
+    ## "len historique =",
+    ## len(historique)
+    ## )
+## 
+    ## print(
+    ## "dernier etat =",
+    ## historique[-1]
+    ## )
+    ## print(
+    ## "reprise t =",
+    ## projectile.temps_apparition + len(projectile.historique) - 1
+    ## )
     
     nombre_diteration_max = int(temps_maximum / dt) # nombre ditteration que la boucle peux faire pour le programme TODO change ca poru le temps apparition et temps mort projectile
 
     nb_iterations = round((prochain_t - t + 1) / dt)
     
-    print(
-    "nb_iterations =",
-    round((prochain_t - t + 1)/dt), ",  prochain_t = ", prochain_t, ",   t (projectile.temps_apparition + len(historique) - 1) = ", t 
-)
+    # print(
+    # "nb_iterations =",
+    # round((prochain_t - t + 1)/dt), ",  prochain_t = ", prochain_t, ",   t (projectile.temps_apparition + len(historique) - 1) = ", t 
+    # )
     
     for i in range(nb_iterations):#'''1 = buffer pour que ca marche''' 
         
@@ -116,12 +116,12 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
 
         # Enregistre seulement les positions une fois par jour
         if i % Nb_iterations_enregistrement == 0 and i != 0:
-            print(
-                "AJOUT",
-                len(projectile.historique),
-                "t=",
-                t
-               )
+            #print(
+            #    "AJOUT",
+            #    len(projectile.historique),
+            #    "t=",
+            #    t
+            #   )
             projectile.ajouter_etat(new_pos, new_vit)
             
         pos, vit = new_pos, new_vit
@@ -358,7 +358,7 @@ def calcule_trajectoire_entre_astres(projectile: Projectile, astre_debut: AstreF
     while erreur > (astre_cible.rayon/1000)  and it < IT_MAX:
         print(it)
         projectile.vit0 = vitesse_initial
-        
+        # TODO faire que la fct se brise sil y a un contacte avans et update la prise de donner finla [210] mais contacte [100]
         projectile.reinitialiser()
         calculer_trajectoire(
             projectile,

@@ -153,7 +153,7 @@ def charger_projectile_csv(chemin:str):
     erreurs = valider_csv(df, "projectile")
     
     if erreurs:
-        raise ValueError("\nasdadasd".join(erreurs))
+        raise ValueError("\n".join(erreurs)) # TODO  voir sil y a quelque chose la???
     
     df = corriger_couleurs(df)
     

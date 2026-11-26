@@ -112,8 +112,6 @@ class Projectile(Astre):
                 
                 ligne = int(pas - self.temps_apparition)  # Nombre de pas depuis l'apparition
 
-                print("\n\n\n", f"{ligne = }, {len(self.historique) = }, \n\n\n\n")
-
                 if ligne < len(self.historique):
                     return self.historique[ligne]  # Retourne ligne conplete
                 raise FinHistorique("Le projectile ne s'est pas rendu là")  # Retourne le dernier état connu si le pas dépasse les pas calculés
