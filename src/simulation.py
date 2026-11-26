@@ -25,7 +25,7 @@ class Simulation:
         t_max = 0
         if self.projectiles:
             for projectile in self.projectiles:
-                temps_mort = projectile.temps_apparition + len(projectile.historique)
+                temps_mort = projectile.duree_vie + projectile.temps_apparition
                 if temps_mort > t_max:
                     t_max = temps_mort
         return t_max + padt

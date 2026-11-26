@@ -87,13 +87,13 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
     projectile.temps_apparition + len(projectile.historique) - 1
 )
     
-    nombre_diteration_max = int(temps_maximum / dt) # nombre ditteration que la boucle peux faire pour le programme
+    nombre_diteration_max = int(temps_maximum / dt) # nombre ditteration que la boucle peux faire pour le programme TODO change ca poru le temps apparition et temps mort projectile
 
-    nb_iterations = round((prochain_t - t) / dt)
+    nb_iterations = round((prochain_t - t + 1) / dt)
     
     print(
     "nb_iterations =",
-    round((prochain_t - t)/dt)
+    round((prochain_t - t + 1)/dt), ",  prochain_t = ", prochain_t, ",   t (projectile.temps_apparition + len(historique) - 1) = ", t 
 )
     
     for i in range(nb_iterations):#'''1 = buffer pour que ca marche''' 
@@ -121,7 +121,7 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
                 len(projectile.historique),
                 "t=",
                 t
-                )
+               )
             projectile.ajouter_etat(new_pos, new_vit)
             
         pos, vit = new_pos, new_vit
