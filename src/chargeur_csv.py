@@ -22,6 +22,7 @@ def resource_path(relative_path):
 
     return os.path.join(base_path, relative_path)
 
+
 def lire_csv(fichier):
     """
     Lit un fichier CSV et regarder si on a des lignes complètement vides pour les enlever.
@@ -45,6 +46,7 @@ def lire_csv(fichier):
         # Vérifie qu'il y a au moins un objet dans le fichier
         raise ValueError(f"le fichier {fichier} ne contient aucune objet")
     return df    
+
 
 def couleur_aleatoire(couleurs_utilisees):
     """
@@ -153,7 +155,7 @@ def charger_projectile_csv(chemin:str):
     erreurs = valider_csv(df, "projectile")
     
     if erreurs:
-        raise ValueError("\n".join(erreurs)) # TODO  voir sil y a quelque chose la???
+        raise ValueError("\n".join(erreurs)) # ajouter un traitement spécifique des erreurs de validation.
     
     df = corriger_couleurs(df)
     
@@ -161,11 +163,11 @@ def charger_projectile_csv(chemin:str):
     nom_proj = []
     for _, row in df.iterrows():
         if str(row["type"]).strip().lower() == "astrefixe":
-            raise ValueError("\n il peux selement y avoir des projectiles")
+            raise ValueError("\n il ne peut y avoir que des projectiles")
         else:
             nom = str(row["nom"]).strip()
             if nom in nom_proj:
-                erreurs.append(f"le fichier contien un projectile double : {nom}")
+                erreurs.append(f"le fichier contient un projectile double : {nom}")
             else:
                 nom_proj.append(nom)
                             
@@ -212,7 +214,7 @@ def valider_csv(df, type_fichier:str):
                 erreurs.append(f"le fichier  ne contient pas les colonnes attendues : {colonnes_manquantes}")
                 return erreurs  # On peut arrêter la vérification si les colonnes sont manquantes; c'est une erreur critique!
         case _:
-            return "aucun type de fichier donnee"
+            return "aucun type de fichier donnée"
         
         
     #  Vérification des valeurs
@@ -235,7 +237,7 @@ def valider_csv(df, type_fichier:str):
 
         est_fixe: bool = str(row["type"]).strip() == "AstreFixe"
 
-        # on va départager les colonnes avec les nb ce qu'on a besoin de vérifier en fonction de si c'est fixe ou pas.
+        #  Détermine les colonnes numériques à valider selon le type d'objet.
         colonnes_nombres = ["masse", "taille", "rayon"]
         if est_fixe:
             colonnes_nombres += ["distance", "periode", "phase"]
@@ -354,7 +356,12 @@ def sauvegarder(sim, fichier):
 
 
 def sauvegarder_projectiles(projectiles:list[Projectile], chemin:str):
-    
+    """_Met tout les projectiles dans un fichier avec le "chemin" donne_
+
+    Args:
+        projectiles (list[Projectile]): _liste qui contient tout les projectiles de la simulation_
+        chemin (str): _chemin du fichier_
+    """
     ligne_proj = []
     
     for projectile in projectiles:
@@ -375,7 +382,8 @@ def sauvegarder_projectiles(projectiles:list[Projectile], chemin:str):
              "temps_apparition":projectile.temps_apparition,
              "duree_vie":projectile.duree_vie  
             })
-    df = pd.DataFrame(ligne_proj, columns=(["type"]+COLONNES_communes + COLONNES_projectiles))
+    
+    df = pd.DataFrame(ligne_proj, columns=(["type"]+COLONNES_communes+COLONNES_projectiles))
     
     try:
         df.to_csv(chemin, index=False)

@@ -48,12 +48,6 @@ class Projectile(Astre):
 
             self.historique = np.array([[*self.pos0, *self.vit0]])  # on oublie les pas calculés
             
-            print(f"{self.vit0 = }")
-            print(f"{self.historique[0] = }")
-            
-            
-            
-            
             self.etat = "actif"  # Réinitialiser l'état à actif
             self.cible = None  # Réinitialiser la cible à None
 

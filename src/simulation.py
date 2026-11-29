@@ -31,17 +31,9 @@ class Simulation:
         return t_max + padt
 
     def calculer(self, t):
-        #prendre en compte le temps apparition!!!
-        
-        #astre_active = []
-        #for astre in self.astres: # TODO a changer pour prendre moins de temps
-        #    if astre.actif:
-        #        astre_active.append(astre)
-        
-        
+        '''_Calcule jusqu'a t _'''
         for projectile in self.projectiles:
             if projectile.actif:
-            #    projectile.reinitialiser()  # Efface l'ancien historique avant de recalculer
                 try:
                     calculer_trajectoire(projectile, self.astres, t, self.dt,
                                                             int(projectile.temps_apparition + projectile.duree_vie))
@@ -65,7 +57,6 @@ class Simulation:
         """
         for projectile in self.projectiles:
             projectile.reinitialiser()
-        print('etat->reset :', self.projectiles[-1].historique[0])
         
     def importer(self, fichier):
         astres, projectiles = charger_csv(fichier)

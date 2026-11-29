@@ -1,2 +1,0 @@
-type,nom,masse,couleur,taille,rayon,actif,x0,y0,vx0,vy0,temps_apparition,duree_vie
-Projectile,Exemple,0.001,magenta,0.5,1e-06,True,1.654,4.2,0.006,0.007,1.0,9000.0

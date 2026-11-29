@@ -20,35 +20,10 @@ from src.astre import Astre, AstreFixe
 from src.chargeur_csv import couleur_aleatoire, sauvegarder, sauvegarder_projectiles, os
 from src.projectile import Projectile
 from src.simulation import Simulation
-from src.exceptions import DebutHistorique, FinHistorique, AutresAstre
-from src.widgets import FOND, texte, tk, ctk, bouton, ligne_de_widgets, ChoixOptionMenu
+from src.exceptions import DebutHistorique, FinHistorique
+from src.widgets import FOND, texte, tk, ctk, bouton, ligne_de_widgets, MenuOption, ChoixOptionMenu
 from src.graphique_distance import WindowProjectileAstre
 
-
-
-
-class MenuOption(ctk.CTk):
-    
-    def __init__(self, master, **option):
-        super().__init__((FOND,"#cbd3eb"))
-        self.master = master
-        self.option = option
-        self.affiche_menu()
-        
-    def affiche_menu(self):
-        barre_menu = tk.Menu(self.master,  tearoff= False)
-        for nom_option, commandes in self.option.items():
-            menu_cascade = tk.Menu(barre_menu, tearoff=False)
-            barre_menu.add_cascade(label=nom_option, menu=menu_cascade)
-            for nom, commande in commandes.items():
-                if nom == "-":
-                    menu_cascade.add_separator()
-                else:
-                    menu_cascade.add_command(label=nom, command=commande)
-        self.master.config(menu=barre_menu)
-    
-    def focus(self):
-        self.focus_set()  
 
 class GestionnaireObjets(ctk.CTkScrollableFrame):
     """
@@ -172,15 +147,14 @@ class VueGraphique(ctk.CTkFrame):
         for etiquette in (ax.title, ax.xaxis.label, ax.yaxis.label):
             etiquette.set_color("lightgray")
 
-        # Trajectoire complète des projectiles déjà calculés
-        # historique[:t, 0] = tous les x jusqua t, historique[:t, 1] = tous les y jusqua t: https://numpy.org/doc/stable/user/basics.indexing.html
+        # Trajectoire parsiellement complete ou complète des projectiles déjà calculés
+        # historique[:index_selon_temps, 0] = tous les x jusqua t, historique[:index_selon_temps, 1] = tous les y jusqua t: https://numpy.org/doc/stable/user/basics.indexing.html
         # plot relie les points par une ligne : https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.plot.html
         for projectile in projectiles:
-
-            
             temps_apparition = projectile.temps_apparition
             if projectile.actif and len(projectile.historique) > 1 and temps_apparition <= t:
-                ax.plot(projectile.historique[:(int(t- temps_apparition + 1)), 0], projectile.historique[:(int(t- temps_apparition + 1)), 1], color=projectile.couleur,
+                index_selon_temps = int(t-temps_apparition+1)
+                ax.plot(projectile.historique[:index_selon_temps, 0], projectile.historique[:index_selon_temps, 1], color=projectile.couleur,
                         linewidth=0.8, alpha=0.7)
 
         for objet in actifs:
@@ -227,130 +201,7 @@ class VueGraphique(ctk.CTkFrame):
 
         self.canvas.draw_idle()  # redessine la figure dans la fenêtre dès que possible
         
-
-
-#class WindowProjectileAstre(ctk.CTkToplevel):
-#    
-#    def __init__(self, master):
-#        super().__init__(master)
-#        self.master: FenetreSimulateur
-#        # verifi sil y a des projectiles et astres
-#        
-#        astres = self.master.simulateur.astres
-#        projectiles = self.master.simulateur.projectiles
-#        
-#        if not astres:
-#            messagebox.showinfo("Le formulaire a echouer!", "Il n'y a pas d'astre en se moment", parent=self)
-#            self.destroy()
-#            return
-#        elif not projectiles:
-#            messagebox.showinfo("Le formulaire a echouer!", "Il n'y a pas de projectile en se moment", parent=self)
-#            self.destroy()
-#            return
-#        
-#        texte(self, "Astre :").grid(row=1, column=0, padx=12, pady=3, sticky="w")
-#        self.astre = ChoixAstre(self, astres)
-#        self.astre.grid(row=1, column=1, padx=12, pady=3)
-#                
-#        texte(self, "Projectile :").grid(row=1, column=4, padx=12, pady=3, sticky="w")
-#        self.projectile = ChoixProjecile(self, projectiles)
-#        self.projectile.grid(row=2, column=5, padx=12, pady=3)
-#        
-#        projectile = self.projectile.choix
-#        astre = self.astre.choix
-#        
-#        self.title(f"AstroLab : Distance de entre le projectile {projectile.nom} et l'astre {astre.nom}")
-#        self.geometry("1400x800")
-#        self.protocol("WM_DELETE_WINDOW", self.destroy)  # NE PAS ENLEVER : ferme proprement la fenêtre
-#        
-#        
-#        
-#        
-#        # Figure = la zone de dessin, add_subplot(111) = un seul graphique (Axes) dedans
-#        # https://matplotlib.org/stable/api/figure_api.html
-#        self.fig = plt.Figure(figsize=(6, 6), facecolor=FOND)
-#        self.ax = self.fig.add_subplot(111)
-#        
-#        # Marges fixes pour les titres des axes, réglées une seule fois (tight_layout à chaque image était lent)
-#        # https://matplotlib.org/stable/api/_as_gen/matplotlib.figure.Figure.subplots_adjust.html
-#        self.fig.subplots_adjust(left=0.08, right=0.89, top=0.89, bottom=0.08)
-#        
-#        self.canvas = FigureCanvasTkAgg(self.fig, master=self)
-#        NavigationToolbar2Tk(self.canvas, self, pack_toolbar=False).pack(side="bottom", fill="x")
-#        
-#        # pack empile les widgets ; fill="both" et expand=True : le graphique prend toute la place
-#        self.canvas.get_tk_widget().pack(fill="both", expand=True)
-#        
-#        # gere une liste de la distance entre le projectile et l'astre, met a jours avec les positions deja calculer
-#        self.historique_distance = {}
-#        self.historique_distance[projectile.nom + "_" + astre.nom] = []
-#        for t, etat in enumerate(projectile.historique):            
-#            x, y, _, _ = etat
-#            x_astre, y_astre = astre.position(t + projectile.temps_apparition)
-#            self.historique_distance[projectile.nom + "_" + astre.nom].append(((x-x_astre)**2 + (y-y_astre)**2)**0.5)
-#    
-#        
-#        self.projectile = projectile
-#        self.astre = astre
-#    
-#        self.dessiner()
-#        
-#        
-#    def dessiner(self):
-#        
-#        
-#        projectile = self.projectile.choix
-#        astre = self.astre.choix
-#        t = self.master.barre_controle.t 
-#        temps_apparition = projectile.temps_apparition
-#        key = projectile.nom + "_" + astre.nom
-#        
-#        
-#        if key not in self.historique_distance:
-#            self.historique_distance[key] = []
-#        
-#        # met a jour la liste selon le nouveau temps # TODO voir dans physique si c fait comme cela
-#        while t >= len(self.historique_distance[key]) + temps_apparition:
-#            x, y, _, _ = projectile.historique[len(self.historique_distance[key]) - 1]
-#            x_astre, y_astre = astre.position(len(self.historique_distance[key]) + temps_apparition - 1)
-#            self.historique_distance[key].append(((x-x_astre)**2 + (y-y_astre)**2)**0.5)
-#        
-#        ax = self.ax
-#        ax.clear()
-#        
-#        #limite est du temps dapparition au temps en se moment ou temps darret du projectile, et en y cest de 0 a la distance le plus grande
-#        ax.set(xlim=( temps_apparition, min(projectile.duree_vie, t + 10)), ylim=(0, max(self.historique_distance[key]) + 1),
-#                        facecolor=FOND,
-#                        title=f"Distance de entre le projectile {projectile.nom} et l'astre {astre.nom}", 
-#                        xlabel="t (jours)", ylabel="y (UA)")
-#        
-#        # Texte en gris clair, sinon il est noir sur le fond bleu nuit
-#        # tick_params : https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.tick_params.html
-#        ax.tick_params(colors="lightgray")
-#        for etiquette in (ax.title, ax.xaxis.label, ax.yaxis.label):
-#            etiquette.set_color("lightgray")
-#        
-#        # np.sqrt : racine carrée, pour pas que le projectile prenne tout la place
-#        taille = max(8, 20 * np.sqrt(projectile.taille))
-#        
-#        print(len(self.historique_distance[key]))
-#        print([(int(t- temps_apparition))])
-#        
-#        # scatter dessine un point, annotate écrit un texte à côté
-#        ax.scatter(t, self.historique_distance[key][(int(t- temps_apparition))], taille, projectile.couleur, zorder=3)
-#        ax.annotate(projectile.nom, (t, self.historique_distance[key][(int(t- temps_apparition))]), xytext=(4, 2), textcoords="offset points", color="white", fontsize=7)
-#        
-#        if len(self.historique_distance[key]) > 1 and temps_apparition <= t:# TODO trouver comment faire les barre pour faire des bons dunitee
-#            ax.plot([temps_apparition + i for i, _ in enumerate(self.historique_distance[key][:(int(t- temps_apparition + 1))])], self.historique_distance[key][:(int(t- temps_apparition + 1))],
-#            color=projectile.couleur,
-#                    linewidth=0.8, alpha=0.7)
-#        
-#        ax.margins(x=0.01, y=0.01)
-#            
-#        self.canvas.draw_idle()  # redessine la figure dans la fenêtre dès que possible
-
-
-
+        
 class DetailsProjectile(ctk.CTkFrame):
     """
     Panneau de droite : choix d'un projectile, ses informations et le bouton d'export.
@@ -396,7 +247,7 @@ class BarreControle(ctk.CTkFrame):
         # CTkEntry (case où l'on écrit) : https://customtkinter.tomschimansky.com/documentation/widgets/entry
         self.pas_temps = ctk.CTkEntry(self, width=60)
         self.pas_temps.insert(0, "5")  # texte de départ
-        self.master.bind("<KeyPress>", self.commande_pause)
+        self.master.bind("<KeyPress>", self.commande_pause) # Toute touche du clavier met la lecture en pause.
 
         # Défilement du temps
         self.defil = False
@@ -425,18 +276,12 @@ class BarreControle(ctk.CTkFrame):
 
     @t.setter
     def t(self, value):
-        print(value)
         self.__t = max(0, min(value, int(self.master.simulateur.temps_max())))  # Garder t entre 0 et temps_max
-        
         self.afficher_temps(self.t)
         self.master.simulateur.calculer(self.t)
         self.master.vue.dessiner(*self.master.simulateur.astres_et_projectiles, self.t)
         
-        #print(str(self.pas_temps.focus_get()), "s")
-        #if not str(self.pas_temps.focus_get()).startswith(str(self.boutons["jouer"])) or str(self.pas_temps.focus_get()) == None: ### mheeee je oense pas que ca je vais aimer ca:( 
-        #    self.defil = False
-        #    self.boutons["jouer"].configure(text="▶ Jouer", command=self.__commande_lecture)
-            
+        # Met à jour le graphique secondaire s'il est ouvert.
         if self.master.toplevel_window != None :
             if self.master.toplevel_window.winfo_exists():
                 self.master.toplevel_window.miseAJour()
@@ -448,7 +293,6 @@ class BarreControle(ctk.CTkFrame):
         self.__commande_arreter()
         self.master.simulateur.reinitialiser()
         self.master.afficher(avec_cache=True)
-        
 
     def __commande_arreter(self):
         """Arrête le défilement du temps et revient à t=0."""
@@ -480,8 +324,7 @@ class BarreControle(ctk.CTkFrame):
     def mise_a_jour_lecture(self):
         """Met à jour le temps à chaque 0.01 seconde"""
             
-        #print("ligne 380 pour arreter")
-        if self.focus_get() == None : ### mheeee je oense pas que ca je vais aimer ca:( 
+        if self.focus_get() == None :
             self.commande_pause()
         
         if self.defil and self.t < self.master.simulateur.temps_max():
@@ -520,7 +363,7 @@ class FormulaireProjectile(ctk.CTkToplevel):
         self.erreur = ctk.CTkLabel(self, text="", text_color="#FF6B6B", wraplength=300)
         self.erreur.grid(row=len(self.CHAMPS), column=0, columnspan=2, padx=12)
         bouton(self, "Lancer", self.valider).grid(row=len(self.CHAMPS) + 1, column=0, columnspan=2, pady=10)
-        self.after(100, self.grab_set)  # garde clavier et souris sur le formulaire une fois affiché
+        self.grab_set() # garde clavier et souris sur le formulaire une fois affiché
 
     def valider(self):
         """Vérifie les champs ; ferme la fenêtre si le projectile a été lancé, sinon affiche l'erreur."""
@@ -544,13 +387,15 @@ class FormulaireProjectile(ctk.CTkToplevel):
             self.destroy()
 
 class FormulaireProjectileEntreAstres(ctk.CTkToplevel):
-    
+    """_Fenetre pour "Lancer un projectile entre Astres": on prend le nom, la masse, le rayon, la duree du trajet
+        et deux astres: un ou on commence et un que lon fini_
+    """
     CHAMPS = (('nom', 'Nom du projectile', 'Projectile'), ("masse", "Masse (MT)", "0.001"), 
-              ("rayon", "Rayon (UA)", "0.000001"), ("temps_de_vole", "Durée du trajet (jours)", "210"))\
+              ("rayon", "Rayon (UA)", "0.000001"), ("temps_de_vole", "Durée du trajet (jours)", "200"))
                   
     def __init__(self, master, lancer_entre_astres, list_astres):
         super().__init__(master)
-        self.title = "Lancer un projectile Entre Astres."
+        self.title("Lancer un projectile entre Astres")
         self.lancer_entre_astres = lancer_entre_astres
         self.entrees = {}
         nb_ligne = 0
@@ -559,9 +404,9 @@ class FormulaireProjectileEntreAstres(ctk.CTkToplevel):
             self.entrees[cle] = ctk.CTkEntry(self, width=160)
             self.entrees[cle].insert(0, defaut)
             self.entrees[cle].grid(row=ligne, column=1, padx=12, pady=3)
-            nb_ligne = ligne
+            nb_ligne = ligne 
+            
         #pour les astres debut, cible,
-        
         nb_ligne +=1
         texte(self, "Astres ou le projectile commence").grid(row = ligne + 1, column=0, padx=12, pady=3, sticky="w")
         self.astreDebut = ChoixOptionMenu(self, list_astres)
@@ -579,9 +424,7 @@ class FormulaireProjectileEntreAstres(ctk.CTkToplevel):
         nb_ligne +=1
         bouton(self, "Lancer", self.valider).grid(row=len(self.CHAMPS) + 4, column=0, columnspan=2, pady=10)
         
-        print(self.entrees["temps_de_vole"])
-        
-        self.after(500, self.grab_set)  # garde clavier et souris sur le formulaire une fois affiché
+        self.grab_set() # garde clavier et souris sur le formulaire une fois affiché
         
     def valider(self):
         nom = self.entrees["nom"].get().strip()
@@ -595,60 +438,18 @@ class FormulaireProjectileEntreAstres(ctk.CTkToplevel):
         elif nombres is None:
             erreur = "Masse, rayon et durée du trajet doivent être des nombres."
         elif nombres["temps_de_vole"] <= 0:
-            erreur = "La durée de vie doit être strictement positive."
+            erreur = "le temps de vole doit être strictement positive."
         elif self.astreCible.choix == self.astreDebut.choix:
-            erreur = "... on ne peux pas lancer un projectile sur la meme astre." # TODO
+            erreur = "On ne peux pas lancer un projectile sur la meme astre."
         else:
-            self.erreur.configure(text="Calcule en cour...   (+ le temps de vole est grand + que ca va etre long)") #TODO
+            self.erreur.configure(text="Calcule en cour...", text_color="white")
+            self.update()
             erreur = self.lancer_entre_astres(nom, nombres, self.astreDebut.choix, self.astreCible.choix)
         if erreur:
-            self.erreur.configure(text=erreur)
+            self.erreur.configure(text=erreur, text_color="#FF6B6B")
         else:
             self.destroy()
-
-class FormulaireDistanceAstreProjecile(ctk.CTkToplevel):
-    
-
-    def __init__(self, master, astres, projectiles, montrer_graphique):
-        super().__init__(master)
-        self.master: FenetreSimulateur
-        if not astres:
-            messagebox.showinfo("Le formulaire a echouer!", "Il n'y a pas d'astre en se moment", parent=self)
-            self.destroy()
-            return
-        elif not projectiles:
-            messagebox.showinfo("Le formulaire a echouer!", "Il n'y a pas de projectile en se moment", parent=self)
-            self.destroy()
-            return
-        
-        self.title = "Choix du projectile et de l'astre ."# TODO
-        self.montrer_graphique = montrer_graphique
-        self.entrees = {}
-        
-        texte(self, "Astre :").grid(row = 1, column=0, padx=12, pady=3, sticky="w")
-        self.astre = ChoixOptionMenu(self, astres)
-        self.astre.grid(row = 1, column=1, padx=12, pady=3)
-        
-        texte(self, "Projectile :").grid(row = 2, column=0, padx=12, pady=3, sticky="w")
-        self.projectile = ChoixOptionMenu(self, projectiles)
-        self.projectile.grid(row = 2, column=1, padx=12, pady=3)
-        
-        self.erreur = ctk.CTkLabel(self, text="", text_color="#FF6B6B", wraplength=300)
-        self.erreur.grid(row=3, column=0, columnspan=2, padx=12)
-        
-        bouton(self, "Faire Graphique", self.valider).grid(row=4, column=0, columnspan=2, pady=10)
-        
-        self.after(100, self.grab_set)  # garde clavier et souris sur le formulaire une fois affiché
-    
-    def valider(self):
-        #TODO voir c il peux y avoir des chose a valider
-        self.erreur.configure(text="Calcule en cour...   (+ le temps de vole est grand + que ca va etre long)") #TODO
-        erreur = self.master.GraphiqueProjectile(self.astre.choix, self.projectile.choix)
-        if erreur:
-            self.erreur.configure(text=erreur)
-        else:
-            self.destroy()
-
+            
 
 class FenetreSimulateur(ctk.CTk):
     """
@@ -663,18 +464,20 @@ class FenetreSimulateur(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self.quit)  # NE PAS ENLEVER : ferme proprement la fenêtre
         
         self.simulateur = Simulation()
-        self.menu = MenuOption(self, Fichier = {
-            "ouvrir_systeme": lambda: self.ouvrir_csv(self.charger),
-            "enregistrer": self.enregistrer_csv,
+        self.menu = MenuOption(self,  # Creer le menu du haut
+            Fichier = {
+                "ouvrir systeme": lambda: self.ouvrir_csv(self.charger),
+                "enregistrer": self.enregistrer_csv,
                      
         }, Projectile = {
-            "lancer projectile": lambda: FormulaireProjectile(self, self.lancer_projectile),
-            "lancer projectile d'un astre a un autre": lambda: FormulaireProjectileEntreAstres(self, self.lancer_projectile_dune_astre, self.simulateur.astres),
-            "-": None,
-            "charger les projectiles a partir d'un csv": lambda: self.ouvrir_csv(self.charger_projectile),
-            "enregistrer les projectiles dans csv": self.enregistrer_csv_projectiles,
+                "lancer projectile": lambda: FormulaireProjectile(self, self.lancer_projectile),
+                "Lancer un projectile Entre Astres": lambda: FormulaireProjectileEntreAstres(self, self.lancer_projectile_dune_astre, self.simulateur.astres),
+                "-": None,
+                "charger les projectiles a partir d'un csv": lambda: self.ouvrir_csv(self.charger_projectile),
+                "enregistrer les projectiles dans csv": self.enregistrer_csv_projectiles,
         
-        }, Graphique = { "Graphique selon la distance de projectile et d'un astre": self.GraphiqueProjectile #lambda: FormulaireDistanceAstreProjecile(self, self.simulateur.astres, self.simulateur.projectiles, self.GraphiqueProjectile),
+        }, Graphique = { 
+                "Graphique selon la distance de projectile et d'un astre": self.GraphiqueProjectile,
         })
         
         self.gestionnaire = GestionnaireObjets(self)
@@ -729,7 +532,11 @@ class FenetreSimulateur(ctk.CTk):
             self.barre_controle.afficher_temps(t)
             self.menu.affiche_menu()
             
-           
+            # Met à jour le graphique secondaire s'il est ouvert.
+            if self.toplevel_window != None :
+                if self.toplevel_window.winfo_exists():
+                    self.toplevel_window.miseAJour()
+    
             # Cache
             self.cache["astres"] = astres
             self.cache["projectiles"] = projectiles
@@ -751,6 +558,13 @@ class FenetreSimulateur(ctk.CTk):
         self.barre_controle.t = 0
 
     def charger_projectile(self, chemin: str):
+        """
+        _Ajoute les projectiles contenus dans un fichier CSV à la simulation._
+
+            Args:
+                chemin (str): _chemin du CSV_
+        """
+
         self.simulateur.importer_projectile(chemin)
         self.simulateur.calculer(self.barre_controle.t)
         
@@ -781,7 +595,7 @@ class FenetreSimulateur(ctk.CTk):
             messagebox.showerror("L'enregistrement a échoué !", str(erreur), parent=self)
 
     def enregistrer_csv_projectiles(self):
-        """demande ou enregistrer, et apres met les projectiles dans un csv"""
+        """demande ou enregistrer, et apres met les projectiles de la simulation dans un CSV"""
         chemin = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("Fichiers CSV", "*.csv")], parent=self)
         if not chemin:
             return
@@ -796,7 +610,7 @@ class FenetreSimulateur(ctk.CTk):
 
         :param nom: Nom du projectile
         :param n: Nombres saisis (x0, y0, vx0, vy0, masse, rayon, duree_vie)
-        :return: Un message d'erreur, ou None si le projectile a été lancé # TODO
+        :return: Un message d'erreur, ou None si le projectile a été lancé
         """
         if not self.simulateur.astres:
             return "Ouvrez d'abord un CSV qui contient des astres."
@@ -817,16 +631,21 @@ class FenetreSimulateur(ctk.CTk):
 
 
     def lancer_projectile_dune_astre(self, nom:str, n:dict, astre_debut:AstreFixe, astre_cible:AstreFixe):
+        """_Lance un projectile d'une astre vers une autre_
+
+        Args:
+            nom (str): _Nom du projectile_
+            n (dict): _atribu du projectile etant: le nom, la masse, le rayon, la duree du trajet_
+            astre_debut (AstreFixe): _astre ou le projectile va etre lancer_
+            astre_cible (AstreFixe): _astre ou le projectile va essayer de se raprocher le plus_
+
+        Returns:
+            _str_: _messsage derreur sil y a une erreur_
+            _None_: _si tout c'est bien passer_
+        """
+        
         if not self.simulateur.astres:
             return "Ouvrez d'abord un CSV qui contient des astres."
-        
-        
-        ### change pour quil y a une petite roulete qui choisi le nom de lastre que lon veux dans le petit menu #TODO donc pas besoin de le faire
-        #liste_astre_nom = [astre.nom for astre in self.simulateur.astres.nom]
-        #if nom_astre_debut not in liste_astre_nom:
-        #    return f"le nom de l'astre ou le projectile commence ({nom_astre_debut}) n'existe pas."
-        #if nom_astre_cible not in liste_astre_nom:
-        #    return f"le nom de l'astre cibler ({nom_astre_cible}) n'existe pas."
         
         objets = self.simulateur.astres + self.simulateur.projectiles
         if nom in [objet.nom for objet in objets]:
@@ -842,14 +661,8 @@ class FenetreSimulateur(ctk.CTk):
         try:
             # ajoute le projectiles a la liste si sa marche
             self.simulateur.projectiles.append(self.simulateur.trouve_projectile_entre_astre(projectile, astre_debut, astre_cible, n["temps_de_vole"]))
-           
-            print("etat :", self.simulateur.projectiles[-1].historique[0])
-
         except ValueError as e:
             return e
-        except AutresAstre:
-            print("Le projectile a toucher un autre astre que lui choisi")
-        #self.simulateur.projectiles.append(projectile)
         self.simulateur.calculer(self.barre_controle.t)
         self.afficher(*self.simulateur.astres_et_projectiles, self.cache["nom_fichier"], self.barre_controle.t)
         return None
@@ -876,7 +689,9 @@ class FenetreSimulateur(ctk.CTk):
         
         
     def GraphiqueProjectile(self):
-        
+        """
+        _Ouvre la fenêtre du graphique de distance.
+        Si la fenêtre existe déjà, lui redonne simplement le focus._"""
         if self.toplevel_window == None or not self.toplevel_window.winfo_exists():
             self.toplevel_window = WindowProjectileAstre(self) # create window if its None or destroyed
         else:
