@@ -28,11 +28,13 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
     """
     
     historique = projectile.historique
-    if prochain_t - projectile.temps_apparition < 0: # verifi si le temps a calculer est un temps ou le projectile existe
+    temps_apparition = projectile.temps_apparition
+    
+    if prochain_t - temps_apparition < 0: # verifi si le temps a calculer est un temps ou le projectile existe
         return 
     elif projectile.cible is not None: # verifi sil ya pas deja eu une colision
         return 
-    elif len(historique) + (projectile.temps_apparition) > prochain_t: # verifi si la trajectoire au temps prochain_t est deja calculee 
+    elif len(historique) + (temps_apparition) > prochain_t: # verifi si la trajectoire au temps prochain_t est deja calculee 
         return 
     
     # Validation des arguments.
@@ -61,13 +63,14 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
     pos = historique[-1][:2]
     vit = historique[-1][2:]
     
-    t = projectile.temps_apparition + len(historique) - 1  # en jour : les astres partent de leur position au lancement
-    temps_max = projectile.duree_vie + projectile.temps_apparition
+    t = temps_apparition + len(historique) - 1  # en jour : les astres partent de leur position au lancement
+    
+    temps_max = projectile.duree_vie + temps_apparition
     
     nombre_diteration_max = int((temps_max)/ dt + 1) # nombre ditteration que la boucle peux faire pour le programme 
     nb_iterations = round((prochain_t - t) / dt)
     
-    for i in range(int(projectile.temps_apparition/dt),int((projectile.temps_apparition/dt) + nb_iterations + 1)):# 1 = buffer 
+    for i in range(int(temps_apparition/dt),int((temps_apparition/dt) + nb_iterations + 1)):# 1 = buffer 
         
         # Enregistre les coordonnées des astres ici, ce qui nous évite de les chercher constamment.
         astres_positions = [(astre, astre.position(t)) for astre in liste_astre]
@@ -81,7 +84,7 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
             if contacte is not None:                                    # s'il y a un contacte
                 projectile.ajouter_etat(new_pos, new_vit)                   # ajoute la dernière position du projectile (sur l’astre)
                 projectile.cible = contacte                                 # ajoute le contacte toucher
-                projectile.duree_vie = round(t)                             # modifi la duree de vie pour la dureer qui a eu avant le contacte
+                projectile.duree_vie = round(t - temps_apparition)                             # modifi la duree de vie pour la dureer qui a eu avant le contacte
                 return None
             if new_pos[0] ** 2 + new_pos[1] ** 2 > distance_max**2:
                raise HorsSystemeError("Le projectile est hors du système.")
@@ -89,17 +92,19 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
                 raise TempsMaximumAtteinte("Le nombre de temps maximum a été atteint.")
             
         else:
+           
             # peux SEULEMENT avoir un contacte au dernier temps
-            if projectile.temps_apparition+projectile.duree_vie - 0.1 < t and t <= projectile.temps_apparition+projectile.duree_vie:
+            if abs(t - temps_max) <= dt:
                 contacte, _ = est_en_contacte(pos, new_pos, projectile, astres_positions)
                 if contacte is not None:                                # s'il y a un contacte
-                    projectile.ajouter_etat(new_pos, new_vit)               # ajoute la dernière position du projectile (sur l’astre)
+                    #projectile.ajouter_etat(new_pos, new_vit)               # ajoute la dernière position du projectile (sur l’astre)
                     projectile.cible = contacte                             # ajoute le contacte toucher
-                    projectile.duree_vie = round(t)                         # modifi la duree de vie pour la dureer qui a eu avant le contacte
+                    projectile.duree_vie = round(t - temps_apparition)                         # modifi la duree de vie pour la dureer qui a eu avant le contacte
                     return None
                 
         # Enregistre seulement les positions une fois par jour
-        if i % Nb_iterations_enregistrement == 0 and i != 0:
+        if i % Nb_iterations_enregistrement == 0 and (i/10 - int(temps_apparition)) != 0:
+                 
             projectile.ajouter_etat(new_pos, new_vit)
             
         pos, vit = new_pos, new_vit
@@ -179,6 +184,8 @@ def est_en_contacte( pos: list[float], new_pos: list[float], p: Projectile, astr
     Returns:
         AstreFixe: _l'astre touché et la position où elle a toucher OU None s'il ne touche rien_
     """
+    EPS = 1e-12
+    
     
     # Trouver l'astre le plus proche du projectile
     astre_proche = None
@@ -197,7 +204,7 @@ def est_en_contacte( pos: list[float], new_pos: list[float], p: Projectile, astr
             
     rayon_max = astre_proche.rayon + p.rayon
 
-    if abs(new_pos[0] - pos[0]) < 1e-12:  # si division par 0
+    if abs(new_pos[0] - pos[0]) < EPS:  # si division par 0
         return None, new_pos
 
     # 1- Trouvons la fonction f(x) = ax + b qui relit _pos_ et _new_pos_
@@ -239,8 +246,20 @@ def est_en_contacte( pos: list[float], new_pos: list[float], p: Projectile, astr
     ymax, ymin = max(pos[1], new_pos[1]), min(pos[1], new_pos[1])
 
     # 9- regarde si le point passant a f(x) et liquation du cercle est entre les deux positions _pos_ et _new_pos_
-    condition1 = (max(xmin, min(x1, xmax)) == x1 and max(ymin, min(y1, ymax)) == y1)  # -> si xmin <= x1 <= xmax et ymin <= y1 <=ymax
-    condition2 = (max(xmin, min(x2, xmax)) == x2 and max(ymin, min(y2, ymax)) == y2)  # -> si xmin <= x2 <= xmax et ymin <= y2 <=ymax
+    condition1 = (
+        xmin - EPS <= x1 <= xmax + EPS
+        and
+        ymin - EPS <= y1 <= ymax + EPS
+    )  # -> si xmin <= x1 <= xmax et ymin <= y1 <=ymax
+    condition2 = (
+            xmin - EPS <= x2 <= xmax + EPS
+            and
+            ymin - EPS <= y2 <= ymax + EPS
+    )  # -> si xmin <= x2 <= xmax et ymin <= y2 <=ymax
+
+    
+    
+    
 
     if condition1:
         return astre_proche, (x1, y1)
@@ -292,11 +311,11 @@ def calcule_trajectoire_entre_astres(projectile: Projectile, astre_debut: AstreF
     dt = 0.1 # pour avoir de la rapidite
     erreur = np.linalg.norm(pos_final_cible-pos_final)
 
-    while erreur > (astre_cible.rayon/10)  and it < IT_MAX: # BOUCLE DE CORRECTION 
+    while erreur > (astre_cible.rayon/1000)  and it < IT_MAX: # BOUCLE DE CORRECTION 
         projectile.vit0 = vitesse_initial
         projectile.reinitialiser()
 
-        temps_contacte = calculer_trajectoire(
+        calculer_trajectoire(
         projectile,            
         liste_astre,
         int(temps_apparition + temps_de_vole),
@@ -311,10 +330,6 @@ def calcule_trajectoire_entre_astres(projectile: Projectile, astre_debut: AstreF
         else :        
             pos_final = projectile.historique[int(temps_de_vole)][:2]
             pos_final_cible = astre_cible.position(temps_apparition + temps_de_vole)
-            
-            
-            erreur = np.linalg.norm(pos_final_cible-pos_final)          # distance entre les deux pos_final
-            
             vitesse_initial = correction(pos_final, pos_final_cible, temps_de_vole, vitesse_initial) # corrige 
     
         it += 1
@@ -343,9 +358,10 @@ def correction(pos_final: np.array, pos_final_cible: np.array, temps_voulu: int,
     erreur = pos_final_cible - pos_final
     correction_vec = erreur/temps_voulu # vecteur en vitesse de correction selon lerreur
     
-    if np.linalg.norm(erreur) > 0.001:                      # sil est gros pas trop changer vite
+    norme = np.linalg.norm(erreur)
+    if norme > 0.001:                      # sil est gros pas trop changer vite
         return vitesse + 0.25*correction_vec                # sil est moyen chnager un peux plus vite
-    elif np.linalg.norm(erreur) > 0.0001:
+    elif norme > 0.0001:
         return vitesse + 0.350*correction_vec               # sil est petit changer beaucoup
     return vitesse + 0.450*correction_vec
 

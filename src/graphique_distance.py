@@ -101,7 +101,7 @@ class GraphiqueProjectileAstre(ctk.CTkFrame):
         
         # Axe X : du temps d'apparition jusqu'au temps courant (ou la fin de vie du projectile).
         # Axe Y : de 0 jusqu'à la distance maximale observée.
-        ax.set(xlim=( temps_apparition, min(projectile.duree_vie, t + 10)), ylim=(0, max(self.historique_distance[key]) + 1),
+        ax.set(xlim=( temps_apparition, min(projectile.duree_vie + temps_apparition, t + 10)), ylim=(0, max(self.historique_distance[key]) + 1),
                         facecolor=FOND,
                         title=f"Distance de entre le projectile {projectile.nom} et l'astre {astre.nom} au jours {min(t,temps_apparition + projectile.duree_vie)}", 
                         xlabel="t (jours)", ylabel="y (UA)")
@@ -116,16 +116,22 @@ class GraphiqueProjectileAstre(ctk.CTkFrame):
         taille = max(8, 20 * np.sqrt(projectile.taille))
         
         # Convertit le temps courant en indice valide dans l'historique.
-        temps_en_ce_moment = max(0, min(int(t- temps_apparition), int(temps_apparition + projectile.duree_vie)))
+        temps_en_indice = max(0, min(int(t- temps_apparition), int(temps_apparition + projectile.duree_vie)))
+        temps_en_indice = min(
+            temps_en_indice,
+            len(self.historique_distance[key]) - 1
+        )
+        
+        temps_point = min(int(temps_apparition + temps_en_indice), int(temps_apparition + projectile.duree_vie))
         
         # scatter dessine un point, annotate écrit un texte à côté
-        ax.scatter(t, self.historique_distance[key][temps_en_ce_moment], taille, projectile.couleur, zorder=3)
-        ax.annotate(projectile.nom, (t, self.historique_distance[key][temps_en_ce_moment]), xytext=(4, 2), textcoords="offset points", color="white", fontsize=7)
+        ax.scatter(temps_point, self.historique_distance[key][temps_en_indice], taille, projectile.couleur, zorder=3)
+        ax.annotate(projectile.nom, (temps_point, self.historique_distance[key][temps_en_indice]), xytext=(4, 2), textcoords="offset points", color="white", fontsize=7)
         
         # Trace la trajectoire passée du projectile.
         if len(self.historique_distance[key]) >= 1 and temps_apparition <= t:
-            ax.plot([temps_apparition + i for i, _ in enumerate(self.historique_distance[key][:temps_en_ce_moment + 1])], 
-                    self.historique_distance[key][:(int(temps_en_ce_moment + 1))],
+            ax.plot([temps_apparition + i for i, _ in enumerate(self.historique_distance[key][:temps_en_indice + 1])], 
+                    self.historique_distance[key][:(int(temps_en_indice + 1))],
                     color=projectile.couleur,
                     linewidth=0.8, alpha=0.7)
         ax.margins(x=0.01, y=0.01)

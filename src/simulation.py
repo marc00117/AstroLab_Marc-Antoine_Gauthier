@@ -28,6 +28,7 @@ class Simulation:
                 temps_mort = projectile.duree_vie + projectile.temps_apparition
                 if temps_mort > t_max:
                     t_max = temps_mort
+        
         return t_max + padt
 
     def calculer(self, t):
