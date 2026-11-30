@@ -103,7 +103,7 @@ class GraphiqueProjectileAstre(ctk.CTkFrame):
         # Axe Y : de 0 jusqu'à la distance maximale observée.
         ax.set(xlim=( temps_apparition, min(projectile.duree_vie + temps_apparition, t + 10)), ylim=(0, max(self.historique_distance[key]) + 1),
                         facecolor=FOND,
-                        title=f"Distance de entre le projectile {projectile.nom} et l'astre {astre.nom} au jours {min(t,temps_apparition + projectile.duree_vie)}", 
+                        title=f"Distance entre le projectile {projectile.nom} et l'astre {astre.nom} au jours {min(t,temps_apparition + projectile.duree_vie)}.", 
                         xlabel="t (jours)", ylabel="y (UA)")
         
         # Texte en gris clair, sinon il est noir sur le fond bleu nuit

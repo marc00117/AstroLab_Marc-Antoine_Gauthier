@@ -408,12 +408,12 @@ class FormulaireProjectileEntreAstres(ctk.CTkToplevel):
             
         #pour les astres debut, cible,
         nb_ligne +=1
-        texte(self, "Astres ou le projectile commence").grid(row = ligne + 1, column=0, padx=12, pady=3, sticky="w")
+        texte(self, "Astre debut").grid(row = ligne + 1, column=0, padx=12, pady=3, sticky="w")
         self.astreDebut = ChoixOptionMenu(self, list_astres)
         self.astreDebut.grid(row = ligne + 1, column=1, padx=12, pady=3)
         
         nb_ligne +=1
-        texte(self, "Astres ou le projectile fini").grid(row = ligne + 2, column=0, padx=12, pady=3, sticky="w")
+        texte(self, "Astre fin").grid(row = ligne + 2, column=0, padx=12, pady=3, sticky="w")
         self.astreCible = ChoixOptionMenu(self, list_astres)
         self.astreCible.grid(row = ligne + 2, column=1, padx=12, pady=3)
         self.erreur = ctk.CTkLabel(self, text="", text_color="#FF6B6B", wraplength=300)
@@ -466,15 +466,15 @@ class FenetreSimulateur(ctk.CTk):
         self.simulateur = Simulation()
         self.menu = MenuOption(self,  # Creer le menu du haut
             Fichier = {
-                "ouvrir systeme": lambda: self.ouvrir_csv(self.charger),
-                "enregistrer": self.enregistrer_csv,
+                "Ouvrir systeme": lambda: self.ouvrir_csv(self.charger),
+                "Enregistrer": self.enregistrer_csv,
                      
         }, Projectile = {
                 "lancer projectile": lambda: FormulaireProjectile(self, self.lancer_projectile),
-                "Lancer un projectile Entre Astres": lambda: FormulaireProjectileEntreAstres(self, self.lancer_projectile_dune_astre, self.simulateur.astres),
+                "Lancer projectile d'un astre à un autre": lambda: FormulaireProjectileEntreAstres(self, self.lancer_projectile_dune_astre, self.simulateur.astres),
                 "-": None,
-                "charger les projectiles a partir d'un csv": lambda: self.ouvrir_csv(self.charger_projectile),
-                "enregistrer les projectiles dans csv": self.enregistrer_csv_projectiles,
+                "Charger les projectiles à partir d'un csv": lambda: self.ouvrir_csv(self.charger_projectile),
+                "Enregistrer les projectiles dans csv": self.enregistrer_csv_projectiles,
         
         }, Graphique = { 
                 "Graphique selon la distance de projectile et d'un astre": self.GraphiqueProjectile,
