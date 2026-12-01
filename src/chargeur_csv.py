@@ -291,7 +291,6 @@ def valider_csv(df, type_fichier:str):
                 erreurs.append(f" la valeur de 'duree_vie' pour l'objet {row['nom']} n'est pas valide :"
                                f"{row['duree_vie']}. La valeur doit être positive.")
 
-            
     return erreurs
 
 

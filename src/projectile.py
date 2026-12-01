@@ -38,37 +38,36 @@ class Projectile(Astre):
         self.cible = None  # Cible du projectile?: question a poser...
 
     def reinitialiser(self):
-            """
-             hypothèses: lors de la réinitialisation on recommence la simulation depuis 
-             le début, donc je vais supprimer l'historique, remettre son état à l'état de base 
-             et la cible (je sais toujours pas le ça à quoi) mais on va la réinitialiser 
-             parce qu'elle peut changer, les autres paramètres ne peuvent pas changer,
-             donc on n'a pas besoin de le réinitialiser 
-            """
-
-            self.historique = np.array([[*self.pos0, *self.vit0]])  # on oublie les pas calculés
-            
-            self.etat = "actif"  # Réinitialiser l'état à actif
-            self.cible = None  # Réinitialiser la cible à None
+        """
+         hypothèses: lors de la réinitialisation on recommence la simulation depuis 
+         le début, donc je vais supprimer l'historique, remettre son état à l'état de base 
+         et la cible (je sais toujours pas le ça à quoi) mais on va la réinitialiser 
+         parce qu'elle peut changer, les autres paramètres ne peuvent pas changer,
+         donc on n'a pas besoin de le réinitialiser 
+        """
+        
+        self.historique = np.array([[*self.pos0, *self.vit0]])  # on oublie les pas calculés
+        
+        self.etat = "actif"  # Réinitialiser l'état à actif
+        self.cible = None  # Réinitialiser la cible à None
 
     def ajouter_etat(self, pos, vit):
+        """
+        Ajoute un nouvel état du projectile à l'historique.
+            Args:
+                position (list): Position actuelle du projectile [x, y].
+                vitesse (list): Vitesse actuelle du projectile [vx, vy].
             """
-            Ajoute un nouvel état du projectile à l'historique.
-                Args:
-                    position (list): Position actuelle du projectile [x, y].
-                    vitesse (list): Vitesse actuelle du projectile [vx, vy].
-                """
-
-            nouvelle_ligne = np.array([[*pos, *vit]])  # Créer une nouvelle ligne avec la position et la vitesse
-            self.historique = np.vstack((self.historique, nouvelle_ligne))  # Ajouter la ligne à l'historique
-
-            """ 
-                est ce que je dois mettre à jour l'état du projectile en fonction de la durée de vie?
-                ou la simulation va gérer ça? je pense que c'est la simulation qui va gérer ça, 
-                donc je ne vais pas le faire ici:C’est la Simulation qui compare le temps actuel à t_apparition  + duree_vie, 
-                qui met etat = "expire" et qui arrête ensuite d’appeler ajouter_etat
-                
-                """
+        nouvelle_ligne = np.array([[*pos, *vit]])  # Créer une nouvelle ligne avec la position et la vitesse
+        self.historique = np.vstack((self.historique, nouvelle_ligne))  # Ajouter la ligne à l'historique
+        
+        """ 
+            est ce que je dois mettre à jour l'état du projectile en fonction de la durée de vie?
+            ou la simulation va gérer ça? je pense que c'est la simulation qui va gérer ça, 
+            donc je ne vais pas le faire ici:C’est la Simulation qui compare le temps actuel à t_apparition  + duree_vie, 
+            qui met etat = "expire" et qui arrête ensuite d’appeler ajouter_etat
+            
+            """
 
     def position(self, t):
         """
@@ -89,23 +88,20 @@ class Projectile(Astre):
 
 
     def etat_a(self, pas):
-                """
-                Retourne l'état complet du projectile à un pas donné de la simulation.
-
-                Args:
-                pas (int): Pas de la simulation (1 pas = 1 journée).
-
-                Returns:
-                np.ndarray: [x, y, vx, vy]. Retourne l'état au pas demandé
-                Raises:
-                    DebutHistorique: Si le pas est avant l'apparition du projectile.
-                    FinHistorique: Si le pas dépasse les pas déjà calculés.        
-                """
-                if pas < self.temps_apparition:
-                    raise DebutHistorique("Le projectile n'a pas encore été créé")  # Retourne l'état initial avant l'apparition
-                
-                ligne = int(pas - self.temps_apparition)  # Nombre de pas depuis l'apparition
-
-                if ligne < len(self.historique):
-                    return self.historique[ligne]  # Retourne ligne conplete
-                raise FinHistorique("Le projectile ne s'est pas rendu là")  # Retourne le dernier état connu si le pas dépasse les pas calculés
+        """
+        Retourne l'état complet du projectile à un pas donné de la simulation
+        Args:
+        pas (int): Pas de la simulation (1 pas = 1 journée)
+        Returns:
+        np.ndarray: [x, y, vx, vy]. Retourne l'état au pas demandé
+        Raises:
+            DebutHistorique: Si le pas est avant l'apparition du projectile.
+            FinHistorique: Si le pas dépasse les pas déjà calculés.        
+        """
+        if pas < self.temps_apparition:
+            raise DebutHistorique("Le projectile n'a pas encore été créé")  # Retourne l'état initial avant l'apparition
+        
+        ligne = int(pas - self.temps_apparition)  # Nombre de pas depuis l'apparitio
+        if ligne < len(self.historique):
+            return self.historique[ligne]  # Retourne ligne conplete
+        raise FinHistorique("Le projectile ne s'est pas rendu là")  # Retourne le dernier état connu si le pas dépasse les pas calculés

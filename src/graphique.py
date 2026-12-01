@@ -331,7 +331,6 @@ class BarreControle(ctk.CTkFrame):
             if self.pas_temps.get() != '':
                 self.t += int(self.pas_temps.get())
             self.after(100, self.mise_a_jour_lecture)  # programmé avant de dessiner : l'attente et le dessin se chevauchent
-            
         else:
             self.commande_pause()
 

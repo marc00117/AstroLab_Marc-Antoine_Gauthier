@@ -104,13 +104,11 @@ def calculer_trajectoire(projectile: Projectile, liste_astre: list[AstreFixe], p
                 
         # Enregistre seulement les positions une fois par jour
         if i % Nb_iterations_enregistrement == 0 and (i/10 - int(temps_apparition)) != 0:
-                 
             projectile.ajouter_etat(new_pos, new_vit)
             
         pos, vit = new_pos, new_vit
         t += dt
     return None
-    
 
 
 def acceleration( pos: list[float], astres_positions: list[tuple[AstreFixe, tuple[float, float]]]) -> np.ndarray:
@@ -185,8 +183,7 @@ def est_en_contacte( pos: list[float], new_pos: list[float], p: Projectile, astr
         AstreFixe: _l'astre touché et la position où elle a toucher OU None s'il ne touche rien_
     """
     EPS = 1e-12
-    
-    
+        
     # Trouver l'astre le plus proche du projectile
     astre_proche = None
     astre_proche_position = None
@@ -257,16 +254,12 @@ def est_en_contacte( pos: list[float], new_pos: list[float], p: Projectile, astr
             ymin - EPS <= y2 <= ymax + EPS
     )  # -> si xmin <= x2 <= xmax et ymin <= y2 <=ymax
 
-    
-    
-    
-
     if condition1:
         return astre_proche, (x1, y1)
-
     elif condition2:
         return astre_proche, (x2, y2)
     return None, new_pos
+
 
 # --------------------------------------------- Calcule Du Projectile Entre Deux Astre ---------------------------------------------------
 
@@ -333,7 +326,6 @@ def calcule_trajectoire_entre_astres(projectile: Projectile, astre_debut: AstreF
             vitesse_initial = correction(pos_final, pos_final_cible, temps_de_vole, vitesse_initial) # corrige 
     
         it += 1
-    
      
     return projectile
 
